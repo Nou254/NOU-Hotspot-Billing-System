@@ -1,0 +1,207 @@
+# The FastAPI service: two gunicorn workers behind uvicorn, non-root, read-only
+# root filesystem, probes on the health routes that the specification defines.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nou-api
+  labels:
+    app.kubernetes.io/name: nou-api
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: api
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-api
+  labels:
+    app.kubernetes.io/name: nou-api
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: api
+    app.kubernetes.io/version: "0.1.0"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-api
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: nou-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: nou-api
+      containers:
+        - name: api
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - gunicorn
+            - nou.main:app
+            - --worker-class
+            - uvicorn.workers.UvicornWorker
+            - --workers
+            - "2"
+            - --bind
+            - 0.0.0.0:8000
+            - --access-logfile
+            - "-"
+            - --error-logfile
+            - "-"
+            - --timeout
+            - "60"
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /v1/health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /v1/health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /v1/health/live
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
+      terminationGracePeriodSeconds: 40
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nou-api
+  labels:
+    app.kubernetes.io/name: nou-api
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nou-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: nou-api
+  labels:
+    app.kubernetes.io/name: nou-api
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: nou-api
+  minReplicas: 3
+  maxReplicas: 12
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 60
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: nou-api
+  labels:
+    app.kubernetes.io/name: nou-api
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: api
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-api

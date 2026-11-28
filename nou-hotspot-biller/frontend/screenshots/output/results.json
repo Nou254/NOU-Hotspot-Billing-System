@@ -1,0 +1,929 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "screenshots/playwright.config.ts",
+      "--grep",
+      "light/desktop",
+      "--grep-invert",
+      "customer|isp-admin|superadmin"
+    ],
+    "configFile": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\playwright.config.ts",
+    "rootDir": "C:/Users/Erick Juma/Projects/Shipping_Projects/NOU-PRODUCT/NOU-Billing-System/nou-hotspot-biller/screenshots/specs",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 4
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Erick Juma/Projects/Shipping_Projects/NOU-PRODUCT/NOU-Billing-System/nou-hotspot-biller/screenshots/output/.artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Erick Juma/Projects/Shipping_Projects/NOU-PRODUCT/NOU-Billing-System/nou-hotspot-biller/screenshots/specs",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 45000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "name": "",
+        "testDir": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\specs",
+        "snapshotDir": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\specs",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 45000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.18 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "channel": "chromium",
+          "headless": true,
+          "launchOptions": {
+            "args": [
+              "--single-process",
+              "--no-zygote",
+              "--no-sandbox",
+              "--disable-gpu",
+              "--disable-dev-shm-usage",
+              "--disable-crash-reporter"
+            ]
+          },
+          "ignoreHTTPSErrors": true,
+          "reducedMotion": "reduce",
+          "trace": "off",
+          "video": "off"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "output/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.0",
+    "workers": 4,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "screens.spec.ts",
+      "file": "screens.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "D02 capture matrix",
+          "file": "screens.spec.ts",
+          "line": 43,
+          "column": 6,
+          "specs": [],
+          "suites": [
+            {
+              "title": "light/desktop",
+              "file": "screens.spec.ts",
+              "line": 46,
+              "column": 12,
+              "specs": [
+                {
+                  "title": "public P1 Landing",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 0,
+                          "parallelIndex": 0,
+                          "status": "failed",
+                          "duration": 33170,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-YtlpvF --remote-debugging-pipe --no-startup-window\n<launched> pid=1404\n[pid=1404][err] [1404:10648:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1404][err] [1404:10648:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1404][err] [1404:10648:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-YtlpvF --remote-debugging-pipe --no-startup-window\n<launched> pid=1404\n[pid=1404][err] [1404:10648:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1404][err] [1404:10648:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1404][err] [1404:10648:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-YtlpvF --remote-debugging-pipe --no-startup-window\n<launched> pid=1404\n[pid=1404][err] [1404:10648:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1404][err] [1404:10648:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1404][err] [1404:10648:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:04:09.296Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-light-desktop-public-P1-Landing\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-d5fb4daf5569b1df6d4f",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "public P2 Signup",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 1,
+                          "parallelIndex": 1,
+                          "status": "failed",
+                          "duration": 33180,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-uZ8T2m --remote-debugging-pipe --no-startup-window\n<launched> pid=8220\n[pid=8220][err] [8220:1716:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8220][err] [8220:1716:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8220][err] [8220:1716:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-uZ8T2m --remote-debugging-pipe --no-startup-window\n<launched> pid=8220\n[pid=8220][err] [8220:1716:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8220][err] [8220:1716:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8220][err] [8220:1716:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-uZ8T2m --remote-debugging-pipe --no-startup-window\n<launched> pid=8220\n[pid=8220][err] [8220:1716:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8220][err] [8220:1716:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8220][err] [8220:1716:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:04:06.992Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-light-desktop-public-P2-Signup\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-ea28362dfcb0d15e084b",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "public P3 Verify email",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 2,
+                          "parallelIndex": 2,
+                          "status": "failed",
+                          "duration": 33413,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-bXSr3D --remote-debugging-pipe --no-startup-window\n<launched> pid=6816\n[pid=6816][err] [6816:9036:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6816][err] [6816:9036:1114/230450.737:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6816][err] [6816:9036:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-bXSr3D --remote-debugging-pipe --no-startup-window\n<launched> pid=6816\n[pid=6816][err] [6816:9036:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6816][err] [6816:9036:1114/230450.737:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6816][err] [6816:9036:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-bXSr3D --remote-debugging-pipe --no-startup-window\n<launched> pid=6816\n[pid=6816][err] [6816:9036:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6816][err] [6816:9036:1114/230450.737:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6816][err] [6816:9036:1114/230610.173:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:04:06.945Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-a3fe3-ktop-public-P3-Verify-email\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-ce21f48945c0851b3287",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "public P4 Enrollment error",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 3,
+                          "parallelIndex": 3,
+                          "status": "failed",
+                          "duration": 33346,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-0P02dm --remote-debugging-pipe --no-startup-window\n<launched> pid=1656\n[pid=1656][err] [1656:4624:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1656][err] [1656:4624:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1656][err] [1656:4624:1114/230610.188:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-0P02dm --remote-debugging-pipe --no-startup-window\n<launched> pid=1656\n[pid=1656][err] [1656:4624:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1656][err] [1656:4624:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1656][err] [1656:4624:1114/230610.188:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-0P02dm --remote-debugging-pipe --no-startup-window\n<launched> pid=1656\n[pid=1656][err] [1656:4624:1114/230432.176:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1656][err] [1656:4624:1114/230451.092:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1656][err] [1656:4624:1114/230610.188:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:04:07.086Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-89c61--public-P4-Enrollment-error\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-122fb46baa44ba919417",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "public P5 Reset password",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 6,
+                          "parallelIndex": 2,
+                          "status": "failed",
+                          "duration": 27024,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-nFzgTv --remote-debugging-pipe --no-startup-window\n<launched> pid=9024\n[pid=9024][err] [9024:10748:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9024][err] [9024:10748:1114/230719.457:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9024][err] [9024:10748:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-nFzgTv --remote-debugging-pipe --no-startup-window\n<launched> pid=9024\n[pid=9024][err] [9024:10748:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9024][err] [9024:10748:1114/230719.457:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9024][err] [9024:10748:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-nFzgTv --remote-debugging-pipe --no-startup-window\n<launched> pid=9024\n[pid=9024][err] [9024:10748:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9024][err] [9024:10748:1114/230719.457:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9024][err] [9024:10748:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:06:50.319Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-6d9fe-op-public-P5-Reset-password\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-43174b53e9a8008fd27c",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "public P6 Public login",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 4,
+                          "parallelIndex": 3,
+                          "status": "failed",
+                          "duration": 27013,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-eozSin --remote-debugging-pipe --no-startup-window\n<launched> pid=1232\n[pid=1232][err] [1232:4856:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1232][err] [1232:4856:1114/230719.457:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1232][err] [1232:4856:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-eozSin --remote-debugging-pipe --no-startup-window\n<launched> pid=1232\n[pid=1232][err] [1232:4856:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1232][err] [1232:4856:1114/230719.457:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1232][err] [1232:4856:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-eozSin --remote-debugging-pipe --no-startup-window\n<launched> pid=1232\n[pid=1232][err] [1232:4856:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1232][err] [1232:4856:1114/230719.457:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=1232][err] [1232:4856:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:06:50.351Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-c649c-ktop-public-P6-Public-login\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-eae4ca485eeeadf8b594",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "public P7 Privacy",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 7,
+                          "parallelIndex": 1,
+                          "status": "failed",
+                          "duration": 26993,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-RPMhQZ --remote-debugging-pipe --no-startup-window\n<launched> pid=9556\n[pid=9556][err] [9556:8660:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9556][err] [9556:8660:1114/230719.301:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9556][err] [9556:8660:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-RPMhQZ --remote-debugging-pipe --no-startup-window\n<launched> pid=9556\n[pid=9556][err] [9556:8660:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9556][err] [9556:8660:1114/230719.301:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9556][err] [9556:8660:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-RPMhQZ --remote-debugging-pipe --no-startup-window\n<launched> pid=9556\n[pid=9556][err] [9556:8660:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9556][err] [9556:8660:1114/230719.301:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=9556][err] [9556:8660:1114/230757.029:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:06:50.351Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-light-desktop-public-P7-Privacy\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-a5cce76ffba9ccd0ea62",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C1 Phone entry",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 5,
+                          "parallelIndex": 0,
+                          "status": "failed",
+                          "duration": 27042,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-kGIZxf --remote-debugging-pipe --no-startup-window\n<launched> pid=2332\n[pid=2332][err] [2332:10828:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2332][err] [2332:10828:1114/230719.332:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2332][err] [2332:10828:1114/230757.185:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-kGIZxf --remote-debugging-pipe --no-startup-window\n<launched> pid=2332\n[pid=2332][err] [2332:10828:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2332][err] [2332:10828:1114/230719.332:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2332][err] [2332:10828:1114/230757.185:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-kGIZxf --remote-debugging-pipe --no-startup-window\n<launched> pid=2332\n[pid=2332][err] [2332:10828:1114/230712.775:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2332][err] [2332:10828:1114/230719.332:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2332][err] [2332:10828:1114/230757.185:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:06:50.288Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-eccfe-ktop-captive-C1-Phone-entry\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-eee78ec99dbdc3db0487",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C2 Plan picker",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 9,
+                          "parallelIndex": 1,
+                          "status": "failed",
+                          "duration": 21516,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-wqYfWC --remote-debugging-pipe --no-startup-window\n<launched> pid=10292\n[pid=10292][err] [10292:3144:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10292][err] [10292:3144:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10292][err] [10292:3144:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-wqYfWC --remote-debugging-pipe --no-startup-window\n<launched> pid=10292\n[pid=10292][err] [10292:3144:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10292][err] [10292:3144:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10292][err] [10292:3144:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-wqYfWC --remote-debugging-pipe --no-startup-window\n<launched> pid=10292\n[pid=10292][err] [10292:3144:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10292][err] [10292:3144:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10292][err] [10292:3144:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:08:34.301Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-7ba50-ktop-captive-C2-Plan-picker\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-151fb50c2f198d9c75ae",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C3 Checkout",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 10,
+                          "parallelIndex": 3,
+                          "status": "failed",
+                          "duration": 21496,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-veRtJ8 --remote-debugging-pipe --no-startup-window\n<launched> pid=5776\n[pid=5776][err] [5776:1504:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=5776][err] [5776:1504:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=5776][err] [5776:1504:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-veRtJ8 --remote-debugging-pipe --no-startup-window\n<launched> pid=5776\n[pid=5776][err] [5776:1504:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=5776][err] [5776:1504:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=5776][err] [5776:1504:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-veRtJ8 --remote-debugging-pipe --no-startup-window\n<launched> pid=5776\n[pid=5776][err] [5776:1504:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=5776][err] [5776:1504:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=5776][err] [5776:1504:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:08:34.223Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-light-desktop-captive-C3-Checkout\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-2df29e2685af2001de6c",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C4 Payment pending",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 11,
+                          "parallelIndex": 0,
+                          "status": "failed",
+                          "duration": 21632,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-w90yZI --remote-debugging-pipe --no-startup-window\n<launched> pid=2880\n[pid=2880][err] [2880:8624:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2880][err] [2880:8624:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2880][err] [2880:8624:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-w90yZI --remote-debugging-pipe --no-startup-window\n<launched> pid=2880\n[pid=2880][err] [2880:8624:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2880][err] [2880:8624:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2880][err] [2880:8624:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-w90yZI --remote-debugging-pipe --no-startup-window\n<launched> pid=2880\n[pid=2880][err] [2880:8624:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2880][err] [2880:8624:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=2880][err] [2880:8624:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:08:34.239Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-6d877--captive-C4-Payment-pending\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-482165bbee28cae190a4",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C6 Connected",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 8,
+                          "parallelIndex": 2,
+                          "status": "failed",
+                          "duration": 21551,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-2cQiDi --remote-debugging-pipe --no-startup-window\n<launched> pid=10460\n[pid=10460][err] [10460:1416:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10460][err] [10460:1416:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10460][err] [10460:1416:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-2cQiDi --remote-debugging-pipe --no-startup-window\n<launched> pid=10460\n[pid=10460][err] [10460:1416:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10460][err] [10460:1416:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10460][err] [10460:1416:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-2cQiDi --remote-debugging-pipe --no-startup-window\n<launched> pid=10460\n[pid=10460][err] [10460:1416:1114/230841.290:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10460][err] [10460:1416:1114/230856.445:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10460][err] [10460:1416:1114/230942.232:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:08:34.473Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-073bf-esktop-captive-C6-Connected\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-a01ebb9af2f0e7cd27d0",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C7 Voucher redemption",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 12,
+                          "parallelIndex": 3,
+                          "status": "failed",
+                          "duration": 25062,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-4sFq4U --remote-debugging-pipe --no-startup-window\n<launched> pid=10880\n[pid=10880][err] [10880:7788:1114/231021.725:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10880][err] [10880:7788:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10880][err] [10880:7788:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-4sFq4U --remote-debugging-pipe --no-startup-window\n<launched> pid=10880\n[pid=10880][err] [10880:7788:1114/231021.725:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10880][err] [10880:7788:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10880][err] [10880:7788:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-4sFq4U --remote-debugging-pipe --no-startup-window\n<launched> pid=10880\n[pid=10880][err] [10880:7788:1114/231021.725:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10880][err] [10880:7788:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=10880][err] [10880:7788:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:10:10.823Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-016f7-ptive-C7-Voucher-redemption\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-9a37a00fb637e533be04",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C5 Payment failed",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 13,
+                          "parallelIndex": 1,
+                          "status": "failed",
+                          "duration": 23980,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-JXBV8e --remote-debugging-pipe --no-startup-window\n<launched> pid=6500\n[pid=6500][err] [6500:3780:1114/231021.725:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6500][err] [6500:3780:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6500][err] [6500:3780:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-JXBV8e --remote-debugging-pipe --no-startup-window\n<launched> pid=6500\n[pid=6500][err] [6500:3780:1114/231021.725:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6500][err] [6500:3780:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6500][err] [6500:3780:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-JXBV8e --remote-debugging-pipe --no-startup-window\n<launched> pid=6500\n[pid=6500][err] [6500:3780:1114/231021.725:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6500][err] [6500:3780:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=6500][err] [6500:3780:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:10:10.838Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-23c4e-p-captive-C5-Payment-failed\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-cf10101fb2299624b0b2",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C8 Session status on revisit",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 14,
+                          "parallelIndex": 2,
+                          "status": "failed",
+                          "duration": 23978,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-puovDL --remote-debugging-pipe --no-startup-window\n<launched> pid=8100\n[pid=8100][err] [8100:2260:1114/231021.710:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8100][err] [8100:2260:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8100][err] [8100:2260:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-puovDL --remote-debugging-pipe --no-startup-window\n<launched> pid=8100\n[pid=8100][err] [8100:2260:1114/231021.710:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8100][err] [8100:2260:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8100][err] [8100:2260:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-puovDL --remote-debugging-pipe --no-startup-window\n<launched> pid=8100\n[pid=8100][err] [8100:2260:1114/231021.710:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8100][err] [8100:2260:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=8100][err] [8100:2260:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:10:10.823Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-a1e73-8-Session-status-on-revisit\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-d2dbde8b3da10acfe8ed",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                },
+                {
+                  "title": "captive C14 Service unavailable",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 45000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "",
+                      "projectName": "",
+                      "results": [
+                        {
+                          "workerIndex": 15,
+                          "parallelIndex": 0,
+                          "status": "failed",
+                          "duration": 23974,
+                          "error": {
+                            "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-8eOzAg --remote-debugging-pipe --no-startup-window\n<launched> pid=7592\n[pid=7592][err] [7592:10924:1114/231021.710:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=7592][err] [7592:10924:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=7592][err] [7592:10924:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.",
+                            "stack": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-8eOzAg --remote-debugging-pipe --no-startup-window\n<launched> pid=7592\n[pid=7592][err] [7592:10924:1114/231021.710:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=7592][err] [7592:10924:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=7592][err] [7592:10924:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                          },
+                          "errors": [
+                            {
+                              "message": "Error: browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Users\\Erick Juma\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --single-process --no-zygote --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --user-data-dir=C:\\Users\\ERICKJ~1\\AppData\\Local\\Temp\\playwright_chromiumdev_profile-8eOzAg --remote-debugging-pipe --no-startup-window\n<launched> pid=7592\n[pid=7592][err] [7592:10924:1114/231021.710:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=7592][err] [7592:10924:1114/231029.787:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode.\n[pid=7592][err] [7592:10924:1114/231058.014:ERROR:chrome\\browser\\net\\system_network_context_manager.cc:1018] Cannot use V8 Proxy resolver in single process mode."
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-14T20:10:10.838Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Erick Juma\\Projects\\Shipping_Projects\\NOU-PRODUCT\\NOU-Billing-System\\nou-hotspot-biller\\screenshots\\output\\.artifacts\\screens-D02-capture-matrix-a705c-ive-C14-Service-unavailable\\error-context.md"
+                            }
+                          ]
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "2676ef668c5398eed988-df999ed0a3c6b8a95162",
+                  "file": "screens.spec.ts",
+                  "line": 53,
+                  "column": 11
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-14T20:03:58.605Z",
+    "duration": 452772.142,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 16,
+    "flaky": 0
+  }
+}

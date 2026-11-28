@@ -1,0 +1,22 @@
+# Cluster-scoped namespaces for the N.O.U. Hotspot Biller.
+# One namespace per environment so quota, network policy and RBAC are
+# enforced per environment rather than per workload.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nou-billing
+  labels:
+    app.kubernetes.io/part-of: nou-billing
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nou-billing-staging
+  labels:
+    app.kubernetes.io/part-of: nou-billing
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

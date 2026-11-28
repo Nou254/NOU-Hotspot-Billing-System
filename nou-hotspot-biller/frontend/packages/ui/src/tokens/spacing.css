@@ -1,0 +1,32 @@
+/* Spacing, sizing and layout containers. 4px base grid; 1200px page container
+   and 44px control height follow the kdbhs reference. */
+
+:root {
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  --size-control-sm: 2rem;
+  --size-control: 2.75rem;
+  --size-control-lg: 3.25rem;
+  --size-icon-sm: 1rem;
+  --size-icon: 1.25rem;
+  --size-icon-lg: 1.5rem;
+
+  --container-page: 75rem; /* 1200px */
+  --container-narrow: 51.25rem; /* 820px */
+  --container-prose: 65ch;
+  --gutter-page: 1.25rem;
+  --sidebar-width: 15.5rem;
+  --topbar-height: 3.5rem;
+}

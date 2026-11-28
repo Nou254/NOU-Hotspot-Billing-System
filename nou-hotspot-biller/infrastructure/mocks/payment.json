@@ -1,0 +1,47 @@
+[
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/stkpush"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": { "Content-Type": ["application/json"] },
+      "body": {
+        "ResponseCode": "0",
+        "ResponseDescription": "Success. Request accepted for processing",
+        "CheckoutRequestID": "ws_CO_MOCK_0001",
+        "MerchantRequestID": "mock-merchant-0001"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/status/query"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": { "Content-Type": ["application/json"] },
+      "body": {
+        "ResponseCode": "0",
+        "ResultCode": "0",
+        "ResultDesc": "The service request is processed successfully.",
+        "Amount": 800,
+        "MpesaReceiptNumber": "MOCK123456",
+        "TransactionDate": "20261104120000"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/refund"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": { "Content-Type": ["application/json"] },
+      "body": { "ResponseCode": "0", "ResponseDescription": "Refund queued" }
+    }
+  }
+]

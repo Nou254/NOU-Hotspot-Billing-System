@@ -1,0 +1,37 @@
+name: ci-frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "packages/**", "package.json", "pnpm-lock.yaml", "turbo.json", ".github/workflows/ci-frontend.yml"]
+  pull_request:
+    paths: ["apps/**", "packages/**", "package.json", "pnpm-lock.yaml", "turbo.json", ".github/workflows/ci-frontend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: lint, types, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run lint typecheck test
+      - name: Coverage floors 70% overall, 90% checkout and renewal
+        run: pnpm turbo run test -- --coverage
+      - name: Screen register (91 screens)
+        run: pnpm screens
+      - name: Token discipline
+        run: pnpm tokens

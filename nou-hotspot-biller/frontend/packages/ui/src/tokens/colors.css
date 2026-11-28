@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Colour tokens — Position A
+   Light: Ocean Blue #087EAD + White, page #F8FAFC
+   Dark:  Black #101010 + Gold #D6B45C / #E6C66F
+   No tenant colour exists: brands supply a logo and trading name only (R2.2).
+   Components consume semantic tokens, never palette values (R2.1).
+   ========================================================================== */
+
+:root {
+  /* Palette — Ocean Blue */
+  --nou-ocean-50: #e6f3f8;
+  --nou-ocean-100: #cce7f1;
+  --nou-ocean-300: #6fb9d3;
+  --nou-ocean-500: #087ead;
+  --nou-ocean-600: #066a92;
+  --nou-ocean-700: #055878;
+  --nou-ocean-900: #03384d;
+
+  /* Palette — Gold */
+  --nou-gold-300: #e6c66f;
+  --nou-gold-400: #d6b45c;
+  --nou-gold-500: #c6a34e;
+
+  /* Palette — Neutral */
+  --nou-white: #ffffff;
+  --nou-slate-50: #f8fafc;
+  --nou-slate-100: #f1f5f9;
+  --nou-slate-200: #e2e8f0;
+  --nou-slate-300: #cbd5e1;
+  --nou-slate-500: #64748b;
+  --nou-slate-600: #475569;
+  --nou-slate-900: #0f172a;
+  --nou-black: #101010;
+  --nou-ink-900: #0a0a0a;
+  --nou-ink-800: #1a1a1a;
+  --nou-ink-700: #2a2a2a;
+  --nou-ink-600: #3d3d3d;
+  --nou-neutral-100: #f5f5f5;
+  --nou-neutral-300: #b3b3b3;
+  --nou-neutral-400: #8c8c8c;
+
+  /* Status palette */
+  --nou-green-700: #15803d;
+  --nou-green-100: #dcfce7;
+  --nou-green-400: #4ade80;
+  --nou-amber-700: #b45309;
+  --nou-amber-100: #fef3c7;
+  --nou-amber-400: #fbbf24;
+  --nou-red-700: #b91c1c;
+  --nou-red-100: #fee2e2;
+  --nou-red-400: #f87171;
+  --nou-sky-700: #0369a1;
+  --nou-sky-100: #e0f2fe;
+  --nou-sky-300: #7dd3fc;
+}
+
+/* Light is the default when no theme attribute exists. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-surface-page: #f8fafc;
+  --color-surface-default: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #f1f5f9;
+  --color-surface-overlay: rgb(15 23 42 / 0.48);
+
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #066a92;
+
+  --color-border-default: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-focus: #087ead;
+
+  --color-action-primary: #087ead;
+  --color-action-primary-hover: #066a92;
+  --color-action-primary-active: #055878;
+  --color-action-primary-subtle: #e6f3f8;
+  --color-action-primary-fg: #ffffff;
+  --color-action-secondary: #ffffff;
+  --color-action-secondary-hover: #f1f5f9;
+  --color-action-destructive: #b91c1c;
+  --color-action-destructive-fg: #ffffff;
+  --color-action-disabled: #e2e8f0;
+  --color-action-disabled-fg: #64748b;
+
+  --color-status-success: #15803d;
+  --color-status-success-soft: #dcfce7;
+  --color-status-warning: #b45309;
+  --color-status-warning-soft: #fef3c7;
+  --color-status-danger: #b91c1c;
+  --color-status-danger-soft: #fee2e2;
+  --color-status-info: #0369a1;
+  --color-status-info-soft: #e0f2fe;
+
+  --color-focus-ring: #087ead;
+  --color-selection-bg: #cce7f1;
+
+  /* Structure — the reference shell keeps a deep rail, an accent-filled
+     active item and a ruled section head. Values stay inside the palette. */
+  --color-surface-bar: #ffffff;
+  --color-shell-sidebar: #03384d;
+  --color-shell-sidebar-fg: #ffffff;
+  --color-shell-sidebar-muted: rgb(255 255 255 / 0.68);
+  --color-shell-sidebar-divider: rgb(255 255 255 / 0.12);
+  --color-shell-nav-hover: rgb(255 255 255 / 0.07);
+  --color-shell-nav-active-bg: #087ead;
+  --color-shell-nav-active-fg: #ffffff;
+  --color-shell-accent: #d6b45c;
+  --color-table-head-bg: #03384d;
+  --color-table-head-fg: #ffffff;
+  --color-table-row-hover: #f1f5f9;
+  --color-rule-strong: #cbd5e1;
+}
+
+/* Captive portal: no JavaScript theme (R11.4). Apps set data-theme explicitly,
+   so an explicit light or dark choice always beats the OS preference. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --color-surface-page: #101010;
+    --color-surface-default: #1a1a1a;
+    --color-surface-raised: #1a1a1a;
+    --color-surface-sunken: #0a0a0a;
+    --color-surface-overlay: rgb(0 0 0 / 0.64);
+
+    --color-text-primary: #f5f5f5;
+    --color-text-secondary: #b3b3b3;
+    --color-text-muted: #8c8c8c;
+    --color-text-inverse: #101010;
+    --color-text-link: #e6c66f;
+
+    --color-border-default: #2a2a2a;
+    --color-border-strong: #3d3d3d;
+    --color-border-focus: #e6c66f;
+
+    --color-action-primary: #d6b45c;
+    --color-action-primary-hover: #e6c66f;
+    --color-action-primary-active: #c6a34e;
+    --color-action-primary-subtle: rgb(214 180 92 / 0.12);
+    --color-action-primary-fg: #101010;
+    --color-action-secondary: #1a1a1a;
+    --color-action-secondary-hover: #2a2a2a;
+    --color-action-destructive: #f87171;
+    --color-action-destructive-fg: #101010;
+    --color-action-disabled: #2a2a2a;
+    --color-action-disabled-fg: #8c8c8c;
+
+    --color-status-success: #4ade80;
+    --color-status-success-soft: rgb(74 222 128 / 0.14);
+    --color-status-warning: #fbbf24;
+    --color-status-warning-soft: rgb(251 191 36 / 0.14);
+    --color-status-danger: #f87171;
+    --color-status-danger-soft: rgb(248 113 113 / 0.14);
+    --color-status-info: #7dd3fc;
+    --color-status-info-soft: rgb(125 211 252 / 0.14);
+
+    --color-focus-ring: #e6c66f;
+    --color-selection-bg: rgb(214 180 92 / 0.28);
+
+    --color-surface-bar: #1a1a1a;
+    --color-shell-sidebar: #0a0a0a;
+    --color-shell-sidebar-fg: #f5f5f5;
+    --color-shell-sidebar-muted: #8c8c8c;
+    --color-shell-sidebar-divider: #2a2a2a;
+    --color-shell-nav-hover: rgb(255 255 255 / 0.06);
+    --color-shell-nav-active-bg: #d6b45c;
+    --color-shell-nav-active-fg: #101010;
+    --color-shell-accent: #d6b45c;
+    --color-table-head-bg: #0a0a0a;
+    --color-table-head-fg: #b3b3b3;
+    --color-table-row-hover: #222222;
+    --color-rule-strong: #3d3d3d;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-surface-page: #101010;
+  --color-surface-default: #1a1a1a;
+  --color-surface-raised: #1a1a1a;
+  --color-surface-sunken: #0a0a0a;
+  --color-surface-overlay: rgb(0 0 0 / 0.64);
+
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #b3b3b3;
+  --color-text-muted: #8c8c8c;
+  --color-text-inverse: #101010;
+  --color-text-link: #e6c66f;
+
+  --color-border-default: #2a2a2a;
+  --color-border-strong: #3d3d3d;
+  --color-border-focus: #e6c66f;
+
+  --color-action-primary: #d6b45c;
+  --color-action-primary-hover: #e6c66f;
+  --color-action-primary-active: #c6a34e;
+  --color-action-primary-subtle: rgb(214 180 92 / 0.12);
+  --color-action-primary-fg: #101010;
+  --color-action-secondary: #1a1a1a;
+  --color-action-secondary-hover: #2a2a2a;
+  --color-action-destructive: #f87171;
+  --color-action-destructive-fg: #101010;
+  --color-action-disabled: #2a2a2a;
+  --color-action-disabled-fg: #8c8c8c;
+
+  --color-status-success: #4ade80;
+  --color-status-success-soft: rgb(74 222 128 / 0.14);
+  --color-status-warning: #fbbf24;
+  --color-status-warning-soft: rgb(251 191 36 / 0.14);
+  --color-status-danger: #f87171;
+  --color-status-danger-soft: rgb(248 113 113 / 0.14);
+  --color-status-info: #7dd3fc;
+  --color-status-info-soft: rgb(125 211 252 / 0.14);
+
+  --color-focus-ring: #e6c66f;
+  --color-selection-bg: rgb(214 180 92 / 0.28);
+
+  --color-surface-bar: #1a1a1a;
+  --color-shell-sidebar: #0a0a0a;
+  --color-shell-sidebar-fg: #f5f5f5;
+  --color-shell-sidebar-muted: #8c8c8c;
+  --color-shell-sidebar-divider: #2a2a2a;
+  --color-shell-nav-hover: rgb(255 255 255 / 0.06);
+  --color-shell-nav-active-bg: #d6b45c;
+  --color-shell-nav-active-fg: #101010;
+  --color-shell-accent: #d6b45c;
+  --color-table-head-bg: #0a0a0a;
+  --color-table-head-fg: #b3b3b3;
+  --color-table-row-hover: #222222;
+  --color-rule-strong: #3d3d3d;
+}

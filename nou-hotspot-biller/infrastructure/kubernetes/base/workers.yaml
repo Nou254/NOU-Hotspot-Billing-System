@@ -1,0 +1,550 @@
+# One Deployment per Celery queue. Queue isolation is a correctness
+# requirement (system requirements 3.2): a provisioning backlog must never
+# delay a payment callback, so the critical queues scale independently of the
+# bulk queues and each pool has its own concurrency and recycling policy.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-worker-payments
+  labels:
+    app.kubernetes.io/name: nou-worker-payments
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/queue: payments
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-worker-payments
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-worker-payments
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/queue: payments
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - -A
+            - nou.core.celery_app:celery_app
+            - worker
+            - -Q
+            - payments
+            - -c
+            - "4"
+            - -l
+            - INFO
+            - --max-tasks-per-child=500
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "500m"
+              memory: 768Mi
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - celery -A nou.core.celery_app:celery_app inspect ping -d celery@$(hostname) --timeout 5
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 120
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-worker-provisioning
+  labels:
+    app.kubernetes.io/name: nou-worker-provisioning
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/queue: provisioning
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-worker-provisioning
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-worker-provisioning
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/queue: provisioning
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - -A
+            - nou.core.celery_app:celery_app
+            - worker
+            - -Q
+            - provisioning
+            - -c
+            - "4"
+            - -l
+            - INFO
+            - --max-tasks-per-child=500
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "500m"
+              memory: 768Mi
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - celery -A nou.core.celery_app:celery_app inspect ping -d celery@$(hostname) --timeout 5
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 120
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-worker-notifications
+  labels:
+    app.kubernetes.io/name: nou-worker-notifications
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/queue: notifications
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-worker-notifications
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-worker-notifications
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/queue: notifications
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - -A
+            - nou.core.celery_app:celery_app
+            - worker
+            - -Q
+            - notifications
+            - -c
+            - "8"
+            - -l
+            - INFO
+            - --max-tasks-per-child=1000
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "500m"
+              memory: 768Mi
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - celery -A nou.core.celery_app:celery_app inspect ping -d celery@$(hostname) --timeout 5
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 120
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-worker-billing
+  labels:
+    app.kubernetes.io/name: nou-worker-billing
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/queue: billing
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-worker-billing
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-worker-billing
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/queue: billing
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - -A
+            - nou.core.celery_app:celery_app
+            - worker
+            - -Q
+            - billing
+            - -c
+            - "2"
+            - -l
+            - INFO
+            - --max-tasks-per-child=200
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: "500m"
+              memory: 768Mi
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - celery -A nou.core.celery_app:celery_app inspect ping -d celery@$(hostname) --timeout 5
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 120
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-worker-reports
+  labels:
+    app.kubernetes.io/name: nou-worker-reports
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/queue: reports
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-worker-reports
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-worker-reports
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/queue: reports
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - -A
+            - nou.core.celery_app:celery_app
+            - worker
+            - -Q
+            - reports
+            - -c
+            - "2"
+            - -l
+            - INFO
+            - --max-tasks-per-child=100
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: "500m"
+              memory: 768Mi
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - celery -A nou.core.celery_app:celery_app inspect ping -d celery@$(hostname) --timeout 5
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 120
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nou-worker-cleanup
+  labels:
+    app.kubernetes.io/name: nou-worker-cleanup
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/queue: cleanup
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nou-worker-cleanup
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nou-worker-cleanup
+        app.kubernetes.io/part-of: nou-billing
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/queue: cleanup
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/nou-digital-systems/nou-billing-api:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - -A
+            - nou.core.celery_app:celery_app
+            - worker
+            - -Q
+            - cleanup
+            - -c
+            - "1"
+            - -l
+            - INFO
+            - --max-tasks-per-child=50
+          envFrom:
+            - configMapRef:
+                name: nou-billing-config
+            - secretRef:
+                name: nou-billing-secrets
+          env:
+            - name: PYTHONPATH
+              value: /app/src
+          volumeMounts:
+            - name: keys
+              mountPath: /var/run/nou/keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: "300m"
+              memory: 512Mi
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - celery -A nou.core.celery_app:celery_app inspect ping -d celery@$(hostname) --timeout 5
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 120
+      volumes:
+        - name: keys
+          secret:
+            secretName: nou-billing-keys
+            optional: true
+        - name: tmp
+          emptyDir: {}

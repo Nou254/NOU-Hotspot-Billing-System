@@ -1,0 +1,2153 @@
+# Chapter 21 — The Data Model
+
+## 21.0 Why the Data Model Is Its Own Chapter
+
+The previous twenty chapters defined the schemas inline: Chapter 4 introduced the tenant schemas and the three integrity locks, Chapter 6 the two ledgers, Chapter 7 the plan versions and snapshots, Chapter 9 the payment transactions and channels, Chapter 11 the routers and enrollment tokens, Chapter 13 the command queue, Chapter 14 the packages, Chapter 15 the subscriptions, Chapter 16 the notifications, Chapters 19 and 20 the staff and impersonation. Each chapter defined its tables in the context of its subsystem.
+
+This chapter consolidates the complete model. It is not a restatement — the individual schemas remain as defined in their chapters, with all the columns, constraints, and triggers those chapters specified. It is the cross-cutting view: the complete inventory of tables organized by schema, the conventions that apply to every table, the indexing strategy that serves every subsystem's queries, the query patterns the applications actually run, and the performance characteristics that determine whether the platform scales to its targets.
+
+The value of the consolidation is that the data model is a single, integrated artifact. A change to one table's schema affects queries in multiple subsystems. An index that serves the payment callback also serves the reconciliation engine and the support tools. A retention policy for one table must be consistent with the retention policies of the tables it references. These cross-cutting concerns are invisible when the schema is defined one subsystem at a time, and they are the source of the performance problems, the retention inconsistencies, and the referential integrity bugs that show up only when the platform is at scale.
+
+The chapter's central claim is: **the data model is not a record of what the platform stores — it is a record of what the platform's behavior depends on.** Every column exists because a query reads it, a constraint enforces it, or a state machine transitions through it. There is no "just in case" column, no "future-proof" table, no "might be useful later" index. The model is minimal because the platform's correctness depends on its precision, and precision is impossible when the model is padded with speculative structure.
+
+The chapter is organized by schema, then by concern. §21.1 describes the three schemas and their purposes. §21.2–21.4 inventory the tables per schema, referencing the earlier chapters where the full definitions live. §21.5 consolidates the state transitions table. §21.6–21.8 document the cross-cutting conventions (identity, timestamps, currency, amounts, naming). §21.9 consolidates the three integrity locks. §21.10 documents the indexing strategy. §21.11 catalogs the common query patterns. §21.12 describes the migration strategy. §21.13 the retention and archival. §21.14 the performance characteristics. §21.15 the verification.
+
+---
+
+## 21.1 The Three Schemas
+
+The platform's data lives in three PostgreSQL schemas, each with a distinct purpose.
+
+**`public`** — the platform's shared data: the tenant registry, the platform plan catalog, the N.O.U. staff accounts, the enrollment tokens, the feature flags, the global settings, the impersonation sessions, the platform audit log, and the billing periods. This schema is visible to N.O.U. operations (via the `nou_app_platform` role) and to tenant sessions (via the `public_readonly_views`, a small set of filtered views). It is never written by tenant sessions.
+
+**`platform`** — N.O.U.'s revenue ledger: the platform fee entries, the platform invoices, the platform invoice payments, the invoice disputes, and the adjustments. This schema is deliberately separated from `public` so that the revenue records are isolated from the platform configuration records — the two have different sensitivity profiles, different change frequencies, and different access patterns. It is accessible only to the `nou_app_platform` role.
+
+**`tenant_<uuid>`** — each tenant's operational data: the ISP's staff, routers, packages, subscribers, subscriptions, payments, notifications, and settings. Every tenant has its own schema, named `tenant_` followed by the UUID without hyphens (e.g., `tenant_8f2a4c91...`). The schemas are structurally identical (each is created from the same migration set), but the data within each is specific to that tenant. Tenant sessions (`nou_app_tenant` role) can only access their own tenant's schema.
+
+The three schemas exist because the platform has three kinds of data with different ownership, different access requirements, and different lifecycle:
+
+| Schema | Owner | Written by | Read by | Sensitivity |
+|---|---|---|---|---|
+| `public` | N.O.U. | `nou_app_platform` | `nou_app_platform`, tenant sessions (via views) | High (tenant registry, staff) |
+| `platform` | N.O.U. | `nou_app_platform` | `nou_app_platform` | Highest (revenue records) |
+| `tenant_*` | The ISP | `nou_app_tenant` (own tenant only) | `nou_app_tenant` (own tenant only), `nou_app_platform` (all tenants) | High (subscriber data) |
+
+The separation matters for the same reasons Chapter 4 §4.2 and Chapter 6 §6.4 documented: the tenant boundary is structural, the two ledgers are separate, and the access control is enforced at the database level. The three-schema model is how those properties are realized.
+
+---
+
+## 21.2 The `public` Schema
+
+The `public` schema contains the platform's shared configuration and cross-tenant entities. The full definitions are in the referenced chapters; this section provides the complete inventory.
+
+### 21.2.1 Tenant Registry and Lifecycle
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `tenants` | 4 §4.2.1 | The master tenant registry | `id`, `subdomain`, `company_name`, `status`, `enforcement_state`, `plan_version_id` | `subdomain` (unique), `status`, `enforcement_state` |
+| `tenant_verification_tokens` | 4 §4.2.1 | Email verification tokens | `id`, `tenant_id`, `token_hash`, `expires_at`, `used_at` | `token_hash` (unique), `tenant_id` |
+| `tenant_migrations` | 4 §4.2.1 | Per-tenant migration state | `tenant_id`, `migration_id`, `applied_at`, `status` | `(tenant_id, migration_id)` (unique) |
+| `tenant_subscriptions` | 7 §7.3.5 | The tenant's subscription history | `id`, `tenant_id`, `plan_version_id`, `effective_from`, `effective_to`, `status` | `(tenant_id, effective_from)` |
+
+### 21.2.2 Platform Plan Catalog
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `platform_plans` | 7 §7.3.2 | The plan identities (Starter, Growth, etc.) | `id`, `code`, `name`, `status` | `code` (unique) |
+| `platform_plan_versions` | 7 §7.3.2 | The plan versions (immutable after invoice) | `id`, `plan_id`, `version_number`, `base_subscription_minor`, `included_subscribers`, `overage_rate_minor`, `effective_from`, `effective_to`, `superseded_by`, `locked_at` | `(plan_id, version_number)` (unique), `(plan_id, effective_from)`, partial on `locked_at IS NULL` |
+
+### 21.2.3 Subscriber Snapshots
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `subscriber_snapshots` | 7 §7.4.3 | The monthly billable subscriber counts | `id`, `tenant_id`, `billing_period_start`, `billing_period_end`, `billable_count`, `methodology`, `methodology_metadata`, `status` | `(tenant_id, billing_period_start, billing_period_end)` (unique) |
+
+### 21.2.4 N.O.U. Staff
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `nou_staff` | 20 §20.2 | The N.O.U. staff accounts | `id`, `email`, `password_hash`, `role`, `status`, `mfa_enabled` | `email` (unique) |
+| `nou_staff_sessions` | 20 §20.2 | The N.O.U. staff sessions | `id`, `staff_id`, `token_hash`, `expires_at`, `created_at`, `ip_address`, `user_agent` | `token_hash` (unique), `(staff_id, created_at)` |
+
+### 21.2.5 Enrollment Tokens
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `enrollment_tokens` | 11 §11.2.3 | The router enrollment tokens (cross-tenant) | `id`, `router_id`, `tenant_id`, `token_hash`, `nonce`, `expires_at`, `used_at`, `registered_at`, `superseded_at` | `token_hash` (unique), `(router_id, registered_at)`, `expires_at` partial on not-yet-used |
+
+### 21.2.6 Feature Flags
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `feature_flags` | 20 §20.14 | The flag definitions | `id`, `code`, `description`, `default_value`, `requires_admin_approval` | `code` (unique) |
+| `feature_flag_overrides` | 20 §20.14 | The per-tenant flag overrides | `id`, `tenant_id`, `flag_code`, `value`, `set_by`, `set_at`, `reason` | `(tenant_id, flag_code)` (unique) |
+
+### 21.2.7 Global Settings
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `global_settings` | 20 §20.15 | The platform's global configuration | `key`, `value`, `category`, `updated_at`, `updated_by` | `key` (unique), `category` |
+
+### 21.2.8 Impersonation
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `impersonation_sessions` | 20 §20.2.5 | The audited impersonation sessions | `id`, `staff_id`, `tenant_id`, `ticket_id`, `reason`, `started_at`, `expires_at`, `ended_at`, `ended_by`, `actions_count` | `(tenant_id, started_at)`, `(staff_id, started_at)` |
+
+### 21.2.9 Audit
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `audit_log` | 20 §20.16 | The platform-wide audit trail | `id`, `actor_type`, `actor_id`, `tenant_id`, `action`, `entity_type`, `entity_id`, `before`, `after`, `ip_address`, `impersonation_session_id`, `created_at` | `(tenant_id, created_at)`, `(actor_type, actor_id, created_at)`, `(entity_type, entity_id)` |
+| `audit_access_log` | 20 §20.16.3 | The meta-audit of audit log access | `id`, `staff_id`, `query_filter`, `result_count`, `accessed_at` | `(staff_id, accessed_at)` |
+
+### 21.2.10 Billing Periods
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `billing_periods` | 8 §8.10.2 | The month-end close state | `id`, `period`, `status`, `invoiced_total`, `collected_total`, `outstanding_total`, `adjustments_total`, `closed_at`, `closed_by`, `filed_at`, `filed_by`, `filing_reference` | `period` (unique), `status` |
+
+### 21.2.11 Command Policies
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `command_policies` | 13 §13.4.2 | The per-command-type retry/expiry policies | `command_type` (PK), `max_attempts`, `retry_intervals_seconds`, `expiry_seconds`, `urgency` | (PK on `command_type`) |
+
+### 21.2.12 System Notification Templates
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `notification_templates` | 16 §16.3.1 | The template set (system defaults plus per-tenant overrides) | `id`, `tenant_id`, `code`, `channel`, `language`, `subject`, `body`, `variables_schema`, `is_active`, `is_system_default` | `(tenant_id, code, channel, language)` (unique) |
+
+Note: the `notification_templates` table has both system-default rows (with a system tenant ID) and per-tenant override rows. It lives in `public` because the system defaults are shared, but the per-tenant rows are filtered by `tenant_id` in every query.
+
+---
+
+## 21.3 The `platform` Schema
+
+The `platform` schema contains N.O.U.'s revenue ledger. The full definitions are in Chapters 6 and 8; this section provides the inventory.
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `platform_fee_entries` | 6 §6.3.2 | The individual charges owed by ISPs | `id`, `tenant_id`, `invoice_id`, `fee_type`, `description`, `pricing_plan_version_id`, `subscriber_snapshot_id`, `rate_applied_minor`, `quantity`, `amount_minor`, `service_period_start`, `service_period_end`, `status`, `created_at`, `invoiced_at` | `(tenant_id, service_period_start, service_period_end)`, `invoice_id` partial on non-null |
+| `platform_invoices` | 6 §6.3.3 | The monthly invoices | `id`, `tenant_id`, `invoice_number`, `service_period_start`, `service_period_end`, `pricing_plan_version_id`, `subtotal_minor`, `adjustments_minor`, `total_minor`, `amount_paid_minor`, `status`, `issued_at`, `due_at`, `paid_at`, `void_at`, `void_reason` | `invoice_number` (unique), `(tenant_id, status, due_at)` |
+| `platform_invoice_payments` | 6 §6.3.4 | The actual payments received | `id`, `tenant_id`, `invoice_id`, `amount_minor`, `payment_method`, `provider_reference`, `paid_at`, `matched_by`, `matched_at`, `match_method` | `invoice_id`, `(tenant_id, paid_at)` |
+| `invoice_disputes` | 8 §8.9 | The invoice disputes | `id`, `invoice_id`, `tenant_id`, `category`, `description`, `evidence_url`, `status`, `assigned_to`, `resolution_notes`, `resolved_at`, `resolved_by`, `created_at` | `(status, created_at)`, `invoice_id` |
+| `invoice_dispute_messages` | 8 §8.9 | The dispute conversation history | `id`, `dispute_id`, `author_type`, `author_id`, `message`, `created_at` | `dispute_id` |
+| `adjustments` | 20 §20.8.3 | The credit/debit adjustments across tenants | `id`, `tenant_id`, `invoice_id`, `amount_minor`, `reason`, `adjustment_type`, `staff_id`, `created_at` | `(tenant_id, created_at)`, `invoice_id` |
+
+**The critical schema property:** the `platform` schema has no foreign key to any `tenant_*` schema, and no `tenant_*` schema has a foreign key to the `platform` schema. The financial separation is structural (Chapter 6 §6.4.1). A `platform_fee_entries` row references a `subscriber_snapshot_id` (in `public`) and a `pricing_plan_version_id` (in `public`), but never a `subscriber_payments` row (in `tenant_*`). This is the mechanism that makes the two-ledger separation a database fact, not a policy.
+
+---
+
+## 21.4 The `tenant_<uuid>` Schema
+
+Every tenant schema contains the same set of tables, created from the same migration set. The tables are organized into functional domains.
+
+### 21.4.1 Identity and Access
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `users` | 4 §4.3.1 | The ISP's staff accounts | `id`, `email`, `password_hash`, `name`, `role`, `status`, `created_at`, `last_login_at` | `email` (unique), `role` |
+| `user_sessions` | 4 §4.3.1 | The ISP staff sessions | `id`, `user_id`, `token_hash`, `expires_at`, `created_at`, `ip_address`, `user_agent` | `token_hash` (unique), `(user_id, created_at)` |
+| `password_reset_tokens` | 4 §4.3.1 | Password reset tokens | `id`, `user_id`, `token_hash`, `expires_at`, `used_at` | `token_hash` (unique) |
+| `mfa_secrets` | 4 §4.3.1 | The staff MFA configuration | `user_id` (PK), `secret_encrypted`, `enabled`, `backup_codes_encrypted`, `created_at` | (PK on `user_id`) |
+| `user_audit_log` | 19 §19.2.4 | The tenant-scoped staff audit log | `id`, `user_id`, `action`, `entity_type`, `entity_id`, `before`, `after`, `ip_address`, `impersonation_session_id`, `created_at` | `(user_id, created_at)`, `(entity_type, entity_id)` |
+
+### 21.4.2 Network Operations
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `router_sites` | 11 §11.1 | The ISP's physical sites | `id`, `name`, `description`, `created_at` | `name` (unique) |
+| `router_zones` | 11 §11.1 | The zones within sites | `id`, `site_id`, `name`, `walled_garden_rules`, `created_at` | `(site_id, name)` (unique) |
+| `routers` | 11 §11.1 | The enrolled routers | `id`, `name`, `site_id`, `mode`, `status`, `serial_number`, `ros_version`, `agent_version`, `wg_public_key`, `tunnel_ip`, `enrolled_at`, `last_sync_at`, `last_handshake_at` | `serial_number` (unique), `tunnel_ip` (unique), `(site_id, status)` |
+| `sessions` | 11 §11.7 | The subscriber sessions from routers | `id`, `router_id`, `subscriber_id`, `subscription_id`, `started_at`, `ended_at`, `bytes_in`, `bytes_out`, `end_reason`, `mac_address`, `ip_address` | `(router_id, started_at)`, `(subscription_id, started_at)`, partial on `ended_at IS NULL` |
+| `provisioning_commands` | 13 §13.3.1 | The command queue | `id`, `tenant_id`, `router_id`, `subscription_id`, `command_type`, `payload`, `idempotency_key`, `status`, `attempts`, `max_attempts`, `last_attempt_at`, `next_retry_at`, `dispatched_at`, `completed_at`, `failure_reason`, `failure_code`, `agent_response`, `expires_at`, `created_at` | `(tenant_id, idempotency_key)` (unique), partial indexes on dispatch-ready, retry-due, expiry |
+| `router_health_checks` | 11 §11.7 | The periodic health snapshots | `id`, `router_id`, `checked_at`, `cpu_pct`, `memory_pct`, `link_up`, `session_count` | `(router_id, checked_at)` |
+
+### 21.4.3 Packages
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `packages` | 14 §14.1.2 | The package identities | `id`, `code`, `name`, `description`, `status`, `created_at`, `created_by`, `archived_at` | `code` (unique), `status` |
+| `package_versions` | 14 §14.1.3 | The package versions (immutable after first purchase) | `id`, `package_id`, `version_number`, `version_label`, `spec_json`, `price_minor`, `recurrence_type`, `recurrence_value`, `grace_period_hours`, `post_grace_action`, `reminder_schedule`, `auto_renewal_allowed`, `effective_from`, `superseded_at`, `locked_at`, `archived_at`, `created_at` | `(package_id, version_number)` (unique), `package_id`, partial on `locked_at IS NULL AND archived_at IS NULL` |
+
+### 21.4.4 Subscribers
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `subscribers` | 15 §15.1 | The subscriber records | `id`, `phone`, `name`, `email`, `email_verified_at`, `status`, `created_at`, `last_login_at` | `phone` (unique), `status` |
+| `isp_customer_subscriptions` | 15 §15.1.1 | The subscriptions | `id`, `tenant_id`, `subscriber_id`, `package_version_id`, `state`, `state_reason`, `activated_at`, `expires_at`, `renewal_anchor_day`, `grace_started_at`, `grace_ends_at`, `suspended_at`, `unservable_since`, `ended_at`, `end_reason`, `created_at` | `(subscriber_id, state)`, partial on state in (active, grace, suspended) with `expires_at`, `package_version_id` |
+| `subscriber_devices` | 18 §18.9 | The bound devices | `id`, `subscriber_id`, `mac_address`, `device_name`, `first_seen_at`, `last_seen_at`, `unbound_at` | `(subscriber_id, mac_address)` (unique), partial on `unbound_at IS NULL` |
+| `voucher_batches` | 19 §19.10.3 | The voucher batch metadata | `id`, `tenant_id`, `batch_name`, `package_version_id`, `quantity`, `code_prefix`, `expires_at`, `created_at`, `created_by` | `(tenant_id, created_at)` |
+| `vouchers` | 19 §19.10.2 | The individual vouchers | `id`, `batch_id`, `code`, `package_version_id`, `status`, `issued_at`, `expires_at`, `used_at`, `used_by_subscriber_id` | `code` (unique), `(batch_id, status)`, `status` |
+
+### 21.4.5 Payments
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `payment_channels` | 9 §9.4.2 | The ISP's payment channels | `id`, `provider`, `channel_type`, `shortcode`, `account_reference`, `merchant_name`, `provider_config`, `verification_status`, `verification_method`, `verified_at`, `verification_evidence`, `is_default`, `is_active`, `created_at` | `(provider, shortcode, account_reference)` (unique), partial unique on `is_default = true`, `(is_active)` |
+| `payment_transactions` | 9 §9.6.2 | The subscriber payment records | `id`, `tenant_id`, `subscriber_id`, `subscription_id`, `package_version_id`, `provider`, `provider_txn_id`, `provider_reference`, `destination_shortcode`, `destination_channel_id`, `amount_minor`, `phone`, `payment_method`, `status`, `reconciliation_status`, `initiation_key`, `initiated_at`, `completed_at`, `reconciled_at`, `callback_log`, `verification_evidence` | `(provider, provider_txn_id)` (unique), `initiation_key` (unique), `(subscriber_id, completed_at DESC)`, `(reconciliation_status, completed_at)` |
+| `payment_mandates` | 9 §9.3.2 | The auto-renewal mandates | `id`, `subscriber_id`, `provider`, `provider_mandate_id`, `card_token`, `card_last4`, `card_brand`, `status`, `created_at`, `cancelled_at` | `(subscriber_id, status)`, `provider_mandate_id` |
+| `payment_reconciliations` | 10 §10.4.3 | The reconciliation matches | `id`, `transaction_id`, `settlement_report_id`, `settlement_row_number`, `match_type`, `match_confidence`, `matched_at`, `matched_by` | `transaction_id` (unique), `(settlement_report_id, settlement_row_number)` (unique) |
+| `settlement_reports` | 10 §10.4.3 | The imported settlement reports | `id`, `provider`, `report_date`, `report_reference`, `imported_at`, `row_count`, `total_amount_minor`, `status`, `source` | `(provider, report_date, report_reference)` (unique) |
+| `reconciliation_discrepancies` | 10 §10.4.6 | The discrepancies | `id`, `transaction_id`, `settlement_report_id`, `settlement_row_number`, `discrepancy_type`, `details`, `severity`, `status`, `assigned_to`, `resolved_at`, `resolution_notes`, `created_at` | `(status, severity, created_at)`, `transaction_id` |
+| `refund_requests` | 19 §19.9.3 | The refund requests | `id`, `transaction_id`, `amount_minor`, `reason`, `requested_by`, `requested_at`, `approved_by`, `approved_at`, `processed_at`, `provider_reference`, `outcome` | `(status, created_at)`, `transaction_id` |
+
+### 21.4.6 Notifications and SMS
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `notification_deliveries` | 16 §16.5 | The per-notification records | `id`, `tenant_id`, `subscriber_id`, `staff_id`, `template_code`, `channel`, `recipient`, `rendered_content`, `variables`, `status`, `status_history`, `provider_message_id`, `accepted_at`, `delivered_at`, `failed_reason` | `(tenant_id, created_at)`, `provider_message_id`, partial on status in (queued, accepted) |
+| `reminder_delivery_log` | 16 §16.10.2 | The reminder-specific tracking | `id`, `subscription_id`, `reminder_type`, `scheduled_at`, `attempted_at`, `provider_response`, `delivered_at`, `delivery_status`, `grace_extension_hours` | `(subscription_id, reminder_type)` |
+| `grace_extensions` | 16 §16.8.1 | The grace extensions from failed reminders | `id`, `subscription_id`, `reminder_delivery_id`, `extension_hours`, `effective_grace_ends_at`, `created_at` | `subscription_id` |
+| `sms_usage` | 16 §16.10.1 | The per-SMS billing records | `id`, `tenant_id`, `notification_id`, `recipient`, `message_type`, `provider`, `provider_message_id`, `provider_cost_minor`, `charge_minor`, `sent_at`, `delivery_status`, `delivered_at` | `(tenant_id, sent_at)` |
+| `sms_budgets` | 16 §16.10.3 | The per-tenant SMS budgets | `tenant_id` (PK), `monthly_cap_minor`, `current_period_spend_minor`, `period_start`, `updated_at` | (PK on `tenant_id`) |
+| `sms_templates` | 4 §4.3.1 | The per-tenant SMS templates (legacy; superseded by `notification_templates` in `public`) | — | — |
+| `notification_preferences` | 18 §18.12 | The subscriber's notification opt-outs | `id`, `subscriber_id`, `tenant_id`, `notification_code`, `channel`, `opted_in`, `updated_at` | `(subscriber_id, notification_code, channel)` (unique) |
+| `staff_notification_preferences` | 19 §19.12 | The staff's notification preferences | `id`, `staff_id`, `tenant_id`, `notification_code`, `channel`, `opted_in`, `updated_at` | `(staff_id, notification_code, channel)` (unique) |
+| `campaigns` | 16 §16.9.2 | The bulk SMS/email campaigns | `id`, `tenant_id`, `name`, `template_code`, `channel`, `variables`, `audience_filter`, `scheduled_at`, `status`, `total_recipients`, `sent_count`, `delivered_count`, `failed_count`, `created_at`, `created_by` | `(tenant_id, scheduled_at)`, `status` |
+| `campaign_recipients` | 16 §16.9.2 | The per-recipient campaign records | `id`, `campaign_id`, `subscriber_id`, `notification_id`, `status`, `created_at` | `(campaign_id, status)`, `notification_id` |
+
+### 21.4.7 Settings
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `tenant_settings` | 19 §19.14 | The ISP's general settings | `tenant_id` (PK), `branding_logo_url`, `branding_primary_color`, `branding_secondary_color`, `support_phone`, `support_email`, `support_whatsapp`, `business_hours`, `default_sms_sender_id`, `refund_max_per_transaction`, `refund_max_monthly`, `refund_auto_approve_below`, `tax_legal_name`, `tax_registration_number`, `tax_office`, `tax_receipt_note`, `print_tax_on_receipts`, `print_tax_on_invoices`, `updated_at` | (PK on `tenant_id`) |
+| `api_keys` | 19 §19.14.6 | The ISP's API keys for the public API | `id`, `tenant_id`, `name`, `key_hash`, `scopes`, `last_used_at`, `created_at`, `revoked_at` | `key_hash` (unique), `(tenant_id, revoked_at)` partial on `revoked_at IS NULL` |
+
+### 21.4.8 State Transitions (Shared)
+
+| Table | Chapter | Purpose | Key Columns | Key Indexes |
+|---|---|---|---|---|
+| `state_transitions` | 5 §5.1.3 | The universal state machine audit trail | `id`, `entity_id`, `entity_type`, `tenant_id`, `from_state`, `to_state`, `guard_results`, `triggered_by`, `triggered_by_id`, `reason`, `occurred_at`, `created_at` | `(tenant_id, entity_type, entity_id, occurred_at)` |
+
+Every tenant schema contains the `state_transitions` table. It is the audit trail for every state machine in the tenant's domain: the subscription lifecycle, the payment lifecycle, the provisioning lifecycle. The tenant enforcement state machine uses the `public.audit_log` instead (because the tenant's enforcement is a platform-level event, not a tenant-level one).
+
+---
+
+## 21.5 Cross-Cutting Conventions
+
+Every table in the platform follows the same conventions. These are not stylistic preferences — they are the rules that make the platform's queries fast, its audit trails consistent, and its bugs catchable.
+
+### 21.5.1 Identity: UUID v7
+
+Every table's primary key is a **UUID v7**. Not UUID v4, not a serial integer, not a composite key. UUID v7.
+
+The reasoning:
+
+**v7 is time-ordered.** A UUID v7's first 48 bits are a Unix timestamp in milliseconds. This means that UUIDs sort in creation order, which gives the platform two benefits: the primary key's B-tree index has natural insertion order (no random page splits, no index bloat), and range queries by ID are also range queries by creation time (useful for pagination and for "give me everything since X").
+
+**UUIDs are globally unique.** Two tenants can have records with the same logical ID (e.g., "subscription #1" in Tenant A and "subscription #1" in Tenant B) without collision. This is what makes the tenant isolation work — each tenant's records have globally unique IDs, so cross-tenant joins are structurally impossible (a record from Tenant A cannot accidentally reference a record from Tenant B because the IDs are globally unique).
+
+**UUIDs are not guessable.** A UUID v7 has 80 bits of randomness (after the 48-bit timestamp and 12-bit version/variant). It cannot be enumerated like a sequential integer, which is what makes the public URLs (the receipt URLs, the subscription detail URLs) safe to expose — a subscriber cannot guess another subscriber's record ID.
+
+The trade-off: UUIDs are larger than integers (16 bytes vs. 4–8 bytes). At the platform's scale (100 tenants × 500 subscribers × 25 tables = ~1.25M rows per table in the largest tables, plus the history tables), the storage cost is negligible (a few hundred MB total). The query performance cost is also negligible (the v7 ordering keeps the indexes efficient). The benefits — global uniqueness, time ordering, unguessability — are worth the size.
+
+### 21.5.2 Timestamps: `created_at` and `updated_at`
+
+Every table has `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`. Every mutable table has `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()` (updated via a trigger).
+
+The `created_at` is set once, at insert. It is never modified.
+
+The `updated_at` is maintained by a database trigger (`set_updated_at()`), not by application code. The trigger fires on every UPDATE and sets `updated_at = now()`. This means application code cannot forget to update the field (the trigger handles it), and a direct UPDATE (via a migration or a manual fix) also updates the field (the trigger fires regardless of the caller).
+
+The `updated_at` is used for:
+- Optimistic concurrency (the update's `WHERE updated_at = :expected` clause).
+- Cache invalidation (a change to a record with an `updated_at` newer than the cache is a cache miss).
+- Incremental ETL (the platform's analytics pipeline reads rows with `updated_at > :last_sync`).
+
+The timestamps are stored in **UTC** (`TIMESTAMPTZ` is timezone-aware; PostgreSQL stores it in UTC and converts to the session's timezone on read). The application reads them as UTC and converts to **East Africa Time (EAT, UTC+3)** for display. This is consistent with the recurrence calculation (Chapter 14 §14.5.4).
+
+### 21.5.3 Amounts: `BIGINT` minor units, KES only
+
+Every monetary amount is stored as a **`BIGINT` representing minor units of KES** (cents). Not `DECIMAL`, not `NUMERIC`, not `FLOAT`. `BIGINT`.
+
+The reasoning:
+
+**No floating-point errors.** A `FLOAT` cannot exactly represent 0.10 (it is 0.0999999...), and repeated additions of floats accumulate errors. A `BIGINT` of 10 (representing KSh 0.10) is exact, and repeated additions are exact. The platform's financial totals are exact by construction.
+
+**No rounding ambiguity.** A `DECIMAL` has a defined precision and scale, but the platform's amounts are all in cents — there is no sub-cent amount. A `BIGINT` cannot represent a sub-cent amount, so the ambiguity (round to 2 places? 4 places?) never arises.
+
+**No currency column.** The platform has a single currency (KES). Every amount is in KES cents. There is no `currency` column anywhere (Chapter 4 §B.1). The only exception is the `subscriber_payments.currency` column, which is `CHECK (currency = 'KES')` — it exists solely to make the KES-only constraint explicit at the schema level and cannot hold any other value.
+
+The format for display: `format_money(amount_minor) -> "KSh 5.00"` (a single function, applied at the presentation layer only). The database, the API, and the internal logic all work in minor units.
+
+### 21.5.4 Booleans: Named as Assertions
+
+Every boolean column is named as an assertion that is either true or false. Not `active` (is active true or false?), not `disabled` (is disabled true or false?), but `is_active` (true = active, false = not active), `is_default` (true = default, false = not default), `is_system_default` (true = system default, false = tenant override).
+
+The naming convention eliminates the "is `disabled = true` meaning disabled or enabled?" ambiguity. The column's name states the meaning; the value is either true (yes, it is) or false (no, it is not).
+
+The exception: columns that are naturally boolean (e.g., `is_active`) use the `is_` prefix. Columns that are functionally boolean but named as state (e.g., `status`) use the `status` pattern with a CHECK constraint on the allowed values.
+
+### 21.5.5 Enums: `TEXT` with `CHECK`, Not PostgreSQL `ENUM`
+
+Every enumerated value is stored as `TEXT` with a `CHECK (column IN (...))` constraint, not as a PostgreSQL `ENUM` type.
+
+The reasoning:
+
+**Adding a value is easier.** A PostgreSQL `ENUM` requires `ALTER TYPE ... ADD VALUE`, which (before PostgreSQL 12) could not be done inside a transaction, and which requires a schema migration for every new value. A `TEXT` with a `CHECK` allows the addition of a new value by altering the constraint (also a migration, but simpler and transaction-safe).
+
+**Querying is easier.** A `TEXT` column can be compared, sorted, and indexed like any string. An `ENUM` requires casting and has different indexing behavior.
+
+**The constraint is explicit.** The `CHECK` constraint documents the allowed values in the schema itself, which is visible in the `\d` output. The `ENUM` type is a separate object that must be inspected separately.
+
+The trade-off: the `TEXT` column takes slightly more space than an `ENUM` (a few bytes per row), and the `CHECK` constraint is enforced at write time (same as `ENUM`). The space is negligible; the ergonomics are worth it.
+
+### 21.5.6 Foreign Keys: Always Named, Always Indexed
+
+Every foreign key is explicitly named (`CONSTRAINT fk_<table>_<column> REFERENCES ...`) and every foreign key has an index.
+
+The naming: `fk_subscriber_payments_subscription_id`, `fk_provisioning_commands_router_id`, etc. The name makes the constraint identifiable in error messages and in the schema inspection.
+
+The indexing: PostgreSQL does not automatically index foreign keys (it indexes the referenced column, not the referencing column). A query that joins on `provisioning_commands.router_id = routers.id` uses an index on `routers.id` (the primary key) but needs an index on `provisioning_commands.router_id` to be efficient. Every foreign key column has an index, created either as part of a composite index (e.g., `(tenant_id, router_id)` for a table that's always queried with the tenant) or as a standalone index.
+
+The exception: if the foreign key is part of a composite primary key or a unique constraint (e.g., `(tenant_id, id)`), the composite index serves the foreign key lookup and no separate index is created.
+
+### 21.5.7 No Nullable Foreign Keys Without a Reason
+
+A foreign key column is `NOT NULL` unless the relationship is genuinely optional. The `NULL` is reserved for cases where the reference may legitimately not exist (e.g., `isp_customer_subscriptions.subscription_id` is null for a subscription that has never been renewed).
+
+Every nullable foreign key is documented with a comment explaining why it can be null. A nullable foreign key without a documented reason is a schema smell — it usually means the relationship was not fully thought through.
+
+### 21.5.8 Soft Deletes: Only Where Required
+
+Most tables do not have soft deletes — a record is either present or absent, and deleting it is the correct operation. The exceptions (where soft delete is used) are:
+
+- **`vouchers`** — a voided voucher is soft-deleted (status = `voided`, not removed), because the voucher code must be preserved (a redeemed voucher cannot be re-issued, and the void must be auditable).
+- **`subscribers`** — a subscriber who requests deletion has their PII removed (name, email, phone) but the record remains (for the financial records to reference).
+- **`routers`** — an unenrolled router has its status set to `unenrolled` (not removed), because the historical commands and sessions reference it.
+
+The rest of the tables use hard deletes (when a record is genuinely no longer needed) or no deletes at all (financial records, audit records — these are never deleted).
+
+---
+
+## 21.6 The State Transitions Table (Consolidated)
+
+Every tenant schema has the `state_transitions` table (Chapter 5 §5.1.3). It is the universal audit trail for the tenant's state machines.
+
+```sql
+CREATE TABLE state_transitions (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  entity_id          UUID NOT NULL,
+  entity_type        TEXT NOT NULL CHECK (entity_type IN (
+                       'subscription', 'payment', 'provisioning_command'
+                     )),
+  tenant_id          UUID NOT NULL,
+  from_state         TEXT,                    -- NULL for initial transitions
+  to_state           TEXT NOT NULL,
+  guard_results      JSONB NOT NULL,
+  triggered_by       TEXT NOT NULL CHECK (triggered_by IN (
+                       'user', 'system', 'webhook', 'scheduler'
+                     )),
+  triggered_by_id    UUID,
+  reason             TEXT,
+  occurred_at        TIMESTAMPTZ NOT NULL,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX state_transitions_entity_idx
+  ON state_transitions (tenant_id, entity_type, entity_id, occurred_at);
+
+CREATE INDEX state_transitions_occurred_idx
+  ON state_transitions (occurred_at)
+  WHERE occurred_at > now() - interval '30 days';  -- recent transitions for dashboards
+```
+
+The table is append-only: no UPDATE, no DELETE. The tenant role has INSERT and SELECT only.
+
+The `guard_results` JSONB column records the guards that were evaluated during the transition and their outcomes. For a `grace → suspended` transition, the JSONB might look like:
+
+```json
+{
+  "grace_ends_at": "2026-12-07T23:59:59.999+03:00",
+  "now": "2026-12-08T00:00:01.234+03:00",
+  "renewal_check": "no verified payment in period",
+  "guards_passed": true
+}
+```
+
+This is what makes the transition reconstructable — an auditor can see not just that a transition happened, but what the inputs were and whether the guards were satisfied at that moment.
+
+The retention: `state_transitions` is retained for the same period as the entity it references. Subscription transitions are retained for 7 years (the subscriber's financial history), payment transitions for 7 years, provisioning transitions for 90 days (they are operational, not financial).
+
+---
+
+## 21.7 The Three Integrity Locks (Consolidated)
+
+Chapter 4 §4.7 defined three integrity locks. This section consolidates them into the schema view.
+
+**Lock 1 — Package version immutability.** The `package_versions.locked_at` column is set when the version is first referenced by a subscription (via the `lock_package_version_on_subscription` trigger on `isp_customer_subscriptions`). Once set, the row is immutable (via the `prevent_locked_package_edit` trigger on `package_versions`). The lock is permanent — there is no unlock path.
+
+**Lock 2 — Plan version immutability.** The `platform_plan_versions.locked_at` column is set when the version is first referenced by an issued invoice (via the `lock_plan_version_on_invoice` trigger on `platform_invoices`). Once set, the row is immutable (via the `prevent_locked_plan_version_edit` trigger). The lock is permanent.
+
+**Lock 3 — Financial separation.** The `platform` schema has no foreign key to any `tenant_*` schema, and no `tenant_*` schema has a foreign key to the `platform` schema. The separation is enforced by:
+
+- The absence of the FK constraints (verified by a nightly job that queries the system catalogs).
+- The absence of any view or function that joins the two (verified by the migration linter).
+- The absence of any code path that reads both in the same transaction (verified by the session factory — the `nou_app_tenant` role has no `platform` schema access).
+
+The three locks are the platform's most consequential schema constraints. A change to any of them requires the formal architecture review (Chapter 4 §4.12).
+
+---
+
+## 21.8 Naming Conventions
+
+Every table, column, index, constraint, and trigger follows the same naming conventions.
+
+**Tables:** `snake_case`, plural (`subscribers`, not `subscriber`; `platform_invoices`, not `platform_invoice`). The plural reflects that the table holds multiple records. The exceptions are the tables that hold exactly one row per tenant (`tenant_settings`) or are conceptually singletons (`billing_periods`).
+
+**Columns:** `snake_case`, singular (`subscriber_id`, not `subscribers_id`). The column's name reflects the single value it holds.
+
+**Primary keys:** `id` (not `subscriber_id` on the `subscribers` table — the table's name provides the context, the column is just `id`). Foreign keys use `<referenced_table_singular>_id` (`subscriber_id`, `router_id`).
+
+**Foreign key constraints:** `fk_<table>_<column>` (e.g., `fk_subscriber_payments_subscription_id`).
+
+**Unique constraints:** `uq_<table>_<column1>_<column2>` (e.g., `uq_payment_transactions_provider_txn`). Or a descriptive suffix (`uq_tenant_subdomain` for the subdomain uniqueness).
+
+**Check constraints:** `ck_<table>_<descriptive_name>` (e.g., `ck_subscriber_payments_currency_kes`, `ck_isp_customer_subscriptions_state_end_reason`).
+
+**Indexes:** `idx_<table>_<columns>` (e.g., `idx_subscribers_phone`, `idx_isp_customer_subscriptions_state_expires`). Or a descriptive name for partial indexes (`idx_provisioning_commands_dispatch_ready`).
+
+**Triggers:** `<action>_<table>_<event>` (e.g., `set_updated_at_isp_customer_subscriptions`, `prevent_locked_package_edit`).
+
+**Functions:** `snake_case`, verb-first (`calculate_expires_at`, `set_updated_at`, `prevent_locked_package_edit`).
+
+The naming discipline is enforced by a linting script (`scripts/check_naming.py`) that runs in CI. A migration that violates the conventions is rejected before merge.
+
+---
+
+## 21.9 The Indexing Strategy
+
+The indexing strategy is the chapter's most performance-critical section. The platform's queries must respond in the target latencies (Chapter 4 §6.2), and the indexes are what make that possible.
+
+### 21.9.1 The Baseline
+
+Every table has:
+
+- **The primary key index** (on `id`) — automatic.
+- **The `created_at` index** — not automatic; added explicitly to every table because the retention jobs and the "recent items" queries need it.
+- **The foreign key indexes** — added for every FK column, either standalone or as part of a composite index.
+
+The baseline is not optional. A table without these indexes is a table whose queries will degrade as the data grows.
+
+### 21.9.2 The Query-Driven Indexes
+
+Beyond the baseline, indexes are added for the queries the platform actually runs. The platform's queries fall into a small number of patterns:
+
+**Lookup by ID** — `SELECT * FROM table WHERE id = $1`. Served by the primary key.
+
+**Lookup by a unique field** — `SELECT * FROM subscribers WHERE phone = $1`. Served by a unique index on the field.
+
+**List with filter and sort** — `SELECT * FROM provisioning_commands WHERE router_id = $1 AND status IN ('queued', 'retrying') ORDER BY created_at`. Served by a composite index on `(router_id, status, created_at)`.
+
+**Partial index for a subset** — `SELECT * FROM provisioning_commands WHERE status = 'queued' AND next_retry_at <= now()`. Served by a partial index on `(next_retry_at) WHERE status = 'queued'`.
+
+**Join** — `SELECT ... FROM subscriptions s JOIN subscribers sc ON sc.id = s.subscriber_id WHERE ...`. Served by indexes on both sides (the PK on `subscribers.id` and the FK on `subscriptions.subscriber_id`).
+
+**Aggregate** — `SELECT COUNT(*) FROM subscribers WHERE tenant_id = $1 AND state = 'active'`. Served by an index on `(tenant_id, state)`.
+
+The indexes are designed for these patterns. A query that does not match an index is a query that scans — and scans are slow at scale.
+
+### 21.9.3 The Critical Indexes
+
+The following indexes are load-bearing for the platform's performance. Each is justified by the query it serves.
+
+**Payment callback processing:**
+```sql
+CREATE UNIQUE INDEX idx_payment_transactions_provider_txn
+  ON payment_transactions (provider, provider_txn_id);
+```
+The callback handler looks up the transaction by `(provider, provider_txn_id)`. Without this index, the callback handler does a full table scan on every callback (thousands per day per tenant). With it, the lookup is O(1).
+
+**Provisioning command dispatch:**
+```sql
+CREATE INDEX idx_provisioning_commands_dispatch_ready
+  ON provisioning_commands (router_id, status, next_retry_at)
+  WHERE status IN ('queued', 'retrying');
+```
+The dispatcher, on every agent sync (every 30 seconds per router), looks for commands ready to dispatch. The partial index only includes the commands that need dispatching (the queued and retrying ones), so it is small and fast even when the commands table has millions of rows (the succeeded and expired commands are excluded).
+
+**Subscription lookup by state:**
+```sql
+CREATE INDEX idx_subscriptions_state_expires
+  ON isp_customer_subscriptions (state, expires_at)
+  WHERE state IN ('active', 'grace', 'suspended');
+```
+The subscription timer (which runs every 60 seconds) queries for subscriptions whose `expires_at` has passed. The partial index only includes the non-terminal states (the `ended` subscriptions are excluded), so the index is a fraction of the table.
+
+**Payment reconciliation:**
+```sql
+CREATE INDEX idx_payment_transactions_reconciliation
+  ON payment_transactions (reconciliation_status, completed_at)
+  WHERE reconciliation_status IN ('pending', 'unmatched');
+```
+The reconciliation engine (which runs nightly) queries for the transactions that need reconciliation. The partial index only includes the pending and unmatched ones (the matched ones are excluded).
+
+**Subscriber search:**
+```sql
+CREATE INDEX idx_subscribers_phone_trgm
+  ON subscribers USING gin (phone gin_trgm_ops);
+```
+The ISP admin's subscriber search allows partial phone number matching ("07XX"). The trigram index (via the `pg_trgm` extension) serves the partial-match query.
+
+**Snapshot lookup:**
+```sql
+CREATE UNIQUE INDEX idx_subscriber_snapshots_period
+  ON subscriber_snapshots (tenant_id, billing_period_start, billing_period_end);
+```
+The fee calculation (monthly) looks up the snapshot by `(tenant_id, period)`. The unique index ensures one snapshot per tenant per period and makes the lookup O(1).
+
+**Invoice by status and due date:**
+```sql
+CREATE INDEX idx_platform_invoices_tenant_status_due
+  ON platform_invoices (tenant_id, status, due_at);
+```
+The enforcement computation (daily) queries for unpaid invoices. The composite index on `(tenant_id, status, due_at)` serves the "find the oldest unpaid invoice for this tenant" query.
+
+**Audit log by tenant and time:**
+```sql
+CREATE INDEX idx_audit_log_tenant_created
+  ON audit_log (tenant_id, created_at DESC);
+```
+The tenant detail's audit tab and the tenant's own audit log both query by tenant and sort by time. The composite index serves the paginated query.
+
+**Idempotency key:**
+```sql
+CREATE UNIQUE INDEX idx_payment_transactions_initiation_key
+  ON payment_transactions (initiation_key);
+```
+The payment initiation endpoint checks for an existing transaction with the same key. The unique index makes the check O(1) and enforces the idempotency at the database level.
+
+### 21.9.4 The Indexes That Are Not There
+
+Some indexes are deliberately omitted:
+
+**No indexes on low-cardinality columns alone.** A column like `status` with 5 possible values has poor selectivity (an index on it alone would not be used — the planner would prefer a sequential scan). When a query filters by `status`, it is always combined with another column (`(tenant_id, status)`, `(router_id, status)`), and the composite index serves the query.
+
+**No indexes on columns that are never queried alone.** The `spec_json` on `package_versions` is a large JSONB column that is never filtered or joined on. It is read whole (when the adapter needs the spec), not filtered. An index on it would be unused.
+
+**No indexes on audit columns.** The `created_at` and `updated_at` columns are indexed (baseline), but the `created_by` and `updated_by` columns are not (they are rarely filtered, and when they are, the filter is combined with a time range that the time index serves).
+
+The platform's rule: **an index is added only when a query needs it, and every index is justified by a specific query.** An index that is not used is a write penalty without a read benefit, and it should be removed.
+
+### 21.9.5 Index Maintenance
+
+The indexes are analyzed nightly (`ANALYZE` on every table), and their bloat is checked weekly (`pg_stat_user_indexes` for unused indexes, `pgstattuple` for bloat). An index that has not been used in 30 days is a candidate for removal (a review is conducted before removing it — the query might be infrequent but important).
+
+The database's autovacuum is configured to run aggressively on the high-churn tables (the `provisioning_commands`, the `sessions`, the `state_transitions`), with custom `autovacuum_vacuum_scale_factor` and `autovacuum_analyze_scale_factor` settings per table.
+
+---
+
+## 21.10 Common Query Patterns
+
+The following queries are the platform's most frequent. Each is documented with its index and its expected performance.
+
+### 21.10.1 The Payment Callback Lookup
+
+```sql
+SELECT * FROM payment_transactions
+WHERE provider = $1 AND provider_txn_id = $2;
+```
+
+Served by `idx_payment_transactions_provider_txn` (unique). Expected: < 1ms.
+
+Frequency: on every callback (thousands per day per tenant).
+
+### 21.10.2 The Command Queue Dispatch
+
+```sql
+SELECT * FROM provisioning_commands
+WHERE router_id = $1
+  AND status IN ('queued', 'retrying')
+  AND (next_retry_at IS NULL OR next_retry_at <= now())
+ORDER BY created_at
+LIMIT 20;
+```
+
+Served by `idx_provisioning_commands_dispatch_ready` (partial on status). Expected: < 5ms.
+
+Frequency: on every agent sync (every 30 seconds per router).
+
+### 21.10.3 The Subscription Timer
+
+```sql
+SELECT * FROM isp_customer_subscriptions
+WHERE state = 'active'
+  AND expires_at <= now()
+LIMIT 100;
+```
+
+Served by `idx_subscriptions_state_expires` (partial). Expected: < 10ms (returns up to 100 rows).
+
+Frequency: on every timer run (every 60 seconds).
+
+### 21.10.4 The Enforcement Computation
+
+```sql
+SELECT
+  MIN(due_at) AS oldest_unpaid_due_date,
+  SUM(total_minor - amount_paid_minor) AS unpaid_balance
+FROM platform_invoices
+WHERE tenant_id = $1
+  AND status IN ('issued', 'overdue', 'partially_paid');
+```
+
+Served by `idx_platform_invoices_tenant_status_due`. Expected: < 5ms per tenant.
+
+Frequency: on every daily enforcement computation (once per tenant per day).
+
+### 21.10.5 The Subscriber Lookup by Phone
+
+```sql
+SELECT * FROM subscribers
+WHERE phone = $1;
+```
+
+Served by the unique index on `subscribers.phone`. Expected: < 1ms.
+
+Frequency: on every OTP request, every callback's subscriber lookup.
+
+### 21.10.6 The Snapshot Lookup
+
+```sql
+SELECT * FROM subscriber_snapshots
+WHERE tenant_id = $1
+  AND billing_period_start = $2
+  AND billing_period_end = $3;
+```
+
+Served by `idx_subscriber_snapshots_period` (unique). Expected: < 1ms.
+
+Frequency: on every monthly fee calculation.
+
+### 21.10.7 The Audit Log Query
+
+```sql
+SELECT * FROM audit_log
+WHERE tenant_id = $1
+ORDER BY created_at DESC
+LIMIT 50;
+```
+
+Served by `idx_audit_log_tenant_created`. Expected: < 10ms.
+
+Frequency: on every tenant detail view.
+
+### 21.10.8 The At-Risk Queue Query
+
+```sql
+SELECT s.*, sub.name, sub.phone
+FROM isp_customer_subscriptions s
+JOIN subscribers sub ON sub.id = s.subscriber_id
+WHERE s.state IN ('grace', 'suspended')
+ORDER BY s.expires_at
+LIMIT 50;
+```
+
+Served by the join (the partial index on `(state, expires_at)`) and the `subscribers` PK. Expected: < 50ms.
+
+Frequency: on every at-risk queue view.
+
+### 21.10.9 The Reconciliation Query
+
+```sql
+SELECT * FROM payment_transactions
+WHERE reconciliation_status = 'pending'
+  AND completed_at < now() - interval '1 hour'
+ORDER BY completed_at
+LIMIT 100;
+```
+
+Served by `idx_payment_transactions_reconciliation` (partial). Expected: < 20ms.
+
+Frequency: on every nightly reconciliation run (per tenant).
+
+### 21.10.10 The Tenant Billable Count
+
+```sql
+SELECT COUNT(DISTINCT subscriber_id)
+FROM isp_customer_subscriptions
+WHERE state IN ('active', 'grace', 'active_but_unservable');
+```
+
+**This query has no index support in the general case** — the `COUNT(DISTINCT)` needs a full scan of the subscriptions table for the tenant. At 500 subscribers per tenant, the scan takes ~5ms. At 2,000 subscribers, ~20ms. At 5,000 subscribers, ~50ms.
+
+The query is only run once per month (the snapshot generation, Chapter 7 §7.4.4), so the scan cost is acceptable. If the platform ever needs real-time billable counts (e.g., for a dashboard), the snapshot's cached value is used, not this query.
+
+---
+
+## 21.11 The Migration Strategy
+
+Chapter 4 §4.6 defined the migration strategy. This section consolidates the operational procedure.
+
+**Every migration is:**
+
+- **Named with a sortable timestamp** (e.g., `20261201_001_add_subscriber_devices`).
+- **Declared with a target** (`shared`, `tenant`, or `both`).
+- **Reversible** (the `down()` is implemented).
+- **Idempotent** (safe to re-run).
+
+**The migration runner:**
+
+1. Applies the shared migrations to `public` and `platform`.
+2. Applies the tenant migrations to every tenant schema, in sequence, one transaction per tenant.
+3. Updates `public.tenant_migrations` with the applied state per tenant.
+4. Halts on the first failure, alerts the operations team, and leaves the platform in a known state (some tenants migrated, some not — the mixed-state handling from Chapter 4 §4.6.4).
+
+**The migration testing:**
+
+- Every migration is tested in CI against a test database with representative data (a fresh tenant schema, plus a tenant schema with data at the target scale).
+- The migration's rollback is tested (`up` then `down` then verify the schema is as before).
+- The migration's performance is tested (a migration on 100 tenant schemas at ~500 subscribers each must complete in under 10 minutes).
+
+**The migration deployment:**
+
+- Migrations run as part of the deployment (Chapter 4 §7.2).
+- The deployment is paused if the migration fails.
+- The rollback is available (the `down()` migration) but is used sparingly — a rollback after a successful migration is a sign of a poorly-tested migration, not a routine operation.
+
+---
+
+## 21.12 Retention and Archival
+
+Every table has a defined retention period. The retention is enforced by a scheduled cleanup job (weekly) that deletes records older than their retention window.
+
+| Table | Retention | Justification |
+|---|---|---|
+| `subscriber_payments` | 7 years | Financial record retention (Kenyan commercial law) |
+| `platform_fee_entries` | 7 years | Financial record retention |
+| `platform_invoices` | 7 years | Financial record retention |
+| `platform_invoice_payments` | 7 years | Financial record retention |
+| `adjustments` | 7 years | Financial record retention |
+| `invoice_disputes` | 7 years | Financial record retention |
+| `isp_customer_subscriptions` | 7 years after `ended_at` | Subscription history |
+| `package_versions` | Forever (never deleted) | Historical record of what was sold |
+| `platform_plan_versions` | Forever (never deleted) | Historical record of what was charged |
+| `subscriber_snapshots` | 7 years | Financial calculation basis |
+| `payment_transactions` | 7 years | Financial record retention |
+| `payment_mandates` | 7 years after cancellation | Financial record retention |
+| `payment_reconciliations` | 7 years | Financial record retention |
+| `settlement_reports` | 7 years | Financial record retention |
+| `reconciliation_discrepancies` | 7 years | Financial record retention |
+| `refund_requests` | 7 years | Financial record retention |
+| `provisioning_commands` — succeeded | 90 days | Operational, not financial |
+| `provisioning_commands` — failed/dead_letter/expired | 365 days | Investigation window |
+| `sessions` | 90 days | Operational |
+| `router_health_checks` | 30 days | Operational |
+| `notification_deliveries` | 1 year | Delivery evidence |
+| `reminder_delivery_log` | 2 years | Grace extension evidence (bounded by the 168-hour cap) |
+| `grace_extensions` | 2 years | Grace extension evidence |
+| `sms_usage` | 7 years | Financial record retention |
+| `campaigns` | 2 years | Campaign history |
+| `state_transitions` | Per entity (7 years for financial, 90 days for operational) | State machine audit |
+| `audit_log` | 2 years general, 7 years sensitive | Audit retention |
+| `impersonation_sessions` | 7 years | Audit retention (impersonation is sensitive) |
+| `enrollment_tokens` | 2 years | Security audit |
+| `vouchers` | 7 years after redemption/expiry | Financial record (the voucher was a prepayment) |
+
+The retention job:
+
+1. Queries each table for records older than the retention period.
+2. Deletes them in batches (1,000 at a time, to avoid long locks).
+3. Logs the number of records purged per table.
+4. Records the purge in the platform audit log.
+
+The retention job is idempotent — running it twice produces the same result (the second run finds no records older than the retention, because the first run deleted them).
+
+The retention is not configurable per tenant — it is the platform's policy, and it is the same for every tenant. The rationale: the retention is driven by legal requirements and operational needs, not by tenant preference.
+
+---
+
+## 21.13 Backup and Restore
+
+Chapter 4 §2.5 defined the backup requirements. This section consolidates the operational view.
+
+**The backup layers:**
+
+- **Continuous WAL archiving** — every WAL segment is archived to object storage as it is written. RPO: seconds (the WAL lag). Retention: 7 days.
+- **Daily base backup** — a full `pg_basebackup` taken daily. Retention: 30 days.
+- **Weekly archive** — a full backup taken weekly, moved to cold storage. Retention: 1 year.
+- **Per-tenant logical export** — a `pg_dump` of each tenant's schema taken weekly. Retention: 90 days. This is the tenant's data — it is included in the tenant's data export on offboarding (Chapter 4 §4.1.4).
+
+**The restore procedure:**
+
+- **Point-in-time recovery (PITR)** — from the daily base backup plus the WAL archive to the target timestamp. This is the primary restore method (it restores the whole cluster to any point within the retention window).
+- **Single-tenant restore** — from the per-tenant logical export or the tenant's data export. Used when one tenant's data is corrupted or needs to be migrated.
+- **Single-table restore** — from a targeted `pg_dump` of the table (rare, but used for specific investigations).
+
+**The restore testing:**
+
+- Monthly: a full PITR restore to a staging environment, verified against the production data at the target timestamp.
+- Quarterly: a full disaster recovery drill (simulating a complete cluster loss, restoring from the weekly archive, verifying the platform's functionality).
+
+The restore is documented in the runbook (Chapter 27). The restore drill is a scheduled task, not an emergency procedure — a backup that has never been restored is not a backup.
+
+---
+
+## 21.14 Performance Characteristics
+
+The platform's data model is designed for the scale targets from Chapter 4 §6.2:
+
+- **100 tenants, 50,000 subscribers, at Phase 2 scale** — the platform's expected peak.
+- **30% of subscribers concurrent** — 15,000 concurrent sessions.
+- **5% of subscribers transacting per day** — 2,500 payments per day.
+- **60 provisioning commands per minute peak** — the provisioning path's throughput.
+
+The data model supports these through:
+
+**The schema-per-tenant model is efficient at 100 tenants.** The tenant schemas add ~25 tables each, so at 100 tenants the cluster has ~2,500 tables. PostgreSQL handles this comfortably (the practical limit for schema-per-tenant with this table count is in the high hundreds). The per-tenant queries are fast (they hit indexes within the tenant's schema). The cross-tenant queries (the superadmin's) are rare and batched.
+
+**The partial indexes keep the high-churn tables fast.** The `provisioning_commands` table grows by ~500K rows per month (at 50,000 subscribers, ~10 commands per subscriber per month). Without indexes, the dispatcher's query would scan millions of rows. With the partial indexes, the dispatcher's query scans only the queued and retrying commands (typically a few hundred, regardless of the table's total size).
+
+**The partitioning is not needed at Phase 2.** A single PostgreSQL instance (with a read replica) handles the platform's scale. Partitioning the high-churn tables (e.g., `state_transitions` by month) is a Phase 3 consideration (when the cluster approaches 500 tenants or the tables exceed 100M rows).
+
+**The connection pooling (PgBouncer) is essential.** The platform's API and workers open many connections (each API instance opens ~20, each worker opens ~10). PgBouncer multiplexes these to ~50 backend connections, which is well within PostgreSQL's limit. Without PgBouncer, the connection count would exceed PostgreSQL's `max_connections` at Phase 2 scale.
+
+**The read replica is used for reporting.** The superadmin's revenue reports, the ISP admin's revenue reports, and the reconciliation engine's queries all hit the read replica. The primary handles writes and the immediately-consistent reads. This keeps the primary's load low and the replica's load reasonable.
+
+**The vacuum settings are tuned for the high-churn tables.** The `provisioning_commands`, `sessions`, and `state_transitions` tables are configured with aggressive autovacuum settings (`autovacuum_vacuum_scale_factor = 0.01` instead of the default 0.2). Without this, the tables would bloat and the indexes would become inefficient.
+
+**The query patterns are index-friendly.** The most frequent queries (the callback lookup, the command dispatch, the subscription timer) are all served by indexes. There is no frequent query that requires a scan.
+
+**The platform's scale ceiling is not the data model — it is the operational complexity.** The migration time (100 tenants × 1 migration), the connection overhead (PgBouncer pool management), and the schema count (100 × 25 tables) are the constraints. The data model itself would support thousands of tenants with the same schema — the limit is the operational cost of the schema-per-tenant approach, which is accepted (Chapter 4 §4.11).
+
+---
+
+## 21.15 The Verification
+
+### 21.15.1 The Schema Consistency Test
+
+A daily job compares the actual schema (from `information_schema` and `pg_catalog`) to the expected schema (from the migrations). Any difference (a missing index, a missing constraint, an extra column) is flagged as an alert.
+
+The test catches:
+- Schema drift (a manual change that was not a migration).
+- Failed migrations (a migration that succeeded on some tenants but not others).
+- Missing indexes (an index that was created but dropped by a manual operation).
+
+### 21.15.2 The Isolation Test
+
+The isolation test (from Chapter 4 §4.10.1) is the platform's most important data model test. It creates two tenants, writes data to each, and attempts cross-tenant access. The test confirms that every access path (the API, the session factory, the database roles, the views) rejects the cross-tenant attempt.
+
+### 21.15.3 The Integrity Lock Test
+
+The three integrity locks are tested:
+
+- **Lock 1:** an attempt to edit a locked package version fails (via the trigger and the application).
+- **Lock 2:** an attempt to edit a locked plan version fails.
+- **Lock 3:** the schema inspection confirms no FK between the two ledgers, no view joining them, no code path reading both.
+
+### 21.15.4 The Query Performance Test
+
+The critical queries (from §21.10) are tested with realistic data (the test database is loaded with 100 tenants, 50,000 subscribers, and 5M provisioning commands). Each query is run 100 times, and the p50 and p95 are recorded. A query whose p95 exceeds its target is flagged as a performance regression.
+
+The test runs nightly (not on every commit, because loading the test data takes time). A regression blocks the deployment until it is resolved.
+
+### 21.15.5 The Migration Test
+
+Every migration is tested in CI:
+
+- The migration applies cleanly to a fresh schema.
+- The migration applies cleanly to a schema with representative data.
+- The migration's rollback works (the schema is as before).
+- The migration's performance is within the target (under 10 minutes for 100 tenants).
+
+A migration that fails any of these tests is rejected before merge.
+
+### 21.15.6 The Retention Test
+
+The retention job is tested:
+
+- The job purges records older than the retention period.
+- The job does not purge records within the retention period.
+- The job's runtime is within the target (under 1 hour for the full purge at Phase 2 scale).
+- The job's purge is logged (the number of records per table).
+
+### 21.15.7 The Restore Test
+
+The restore procedure is tested monthly (per §21.13). The test restores a staging environment from the production backup at a specific timestamp and verifies that the restored data matches the production data at that timestamp.
+
+---
+
+## 21.16 Handoff to Chapter 22
+
+The data model is now fully specified. The three schemas (`public`, `platform`, `tenant_*`) are inventoried with their complete table lists. The cross-cutting conventions are documented (UUID v7, timestamps, KES minor units, named booleans, TEXT enums, indexed FKs, minimal soft deletes). The three integrity locks are consolidated. The naming conventions are stated. The indexing strategy is detailed (the baseline, the query-driven indexes, the critical indexes, the deliberate omissions). The common query patterns are cataloged with their expected performance. The migration strategy is consolidated. The retention and archival are specified per table. The performance characteristics are documented. The verification is described.
+
+Chapter 22 begins the API contracts — the specification of the interface between the frontend applications and the backend, and between the platform and the ISPs' own systems. Where the data model defined the platform's storage, the API contracts define the platform's access. The API is what makes the data model usable by the applications (the captive portal, the customer portal, the ISP admin, the superadmin) and by the ISPs' integrations.
+
+The chapters that follow (Chapter 23 on security, Chapter 24 on Phase 0 deliverables, Chapter 25 on the implementation roadmap, Chapter 26 on testing, Chapter 27 on operations, Chapter 28 on legal) complete the rest of the document set. But the data model — the complete record of what the platform stores, why it stores it, and how it is queried — is complete in this chapter.
+
+---
+
+**End of Chapter 21**
+
+The data model is the platform's foundation — the complete record of the tables, columns, indexes, constraints, and relationships that make the platform's behavior possible. It is not a record of what the platform stores — it is a record of what the platform's correctness depends on. Every column exists because a query reads it, a constraint enforces it, or a state machine transitions through it. Every index exists because a query needs it, and every query is justified by a performance target.
+
+The chapter consolidated the three schemas (`public`, `platform`, `tenant_*`) with their complete table inventories. It documented the cross-cutting conventions (UUID v7 for identity, timestamps in UTC, KES-only `BIGINT` minor units, named boolean assertions, TEXT enums with CHECK constraints, indexed foreign keys, minimal soft deletes). It consolidated the three integrity locks (the package version immutability, the plan version immutability, the financial ledger separation). It stated the naming conventions (the linting script enforces them). It detailed the indexing strategy (the baseline, the query-driven indexes, the critical indexes for the callback processing, the command dispatch, the subscription timer, the reconciliation, the subscriber search, the snapshot lookup, the invoice query, the audit log, the idempotency key, the deliberate omissions). It cataloged the common query patterns (with their indexes and expected performance). It consolidated the migration strategy (the shared and tenant migrations, the idempotency, the mixed-state handling, the testing). It specified the retention and archival per table. It documented the performance characteristics (the scale targets, the schema-per-tenant efficiency, the partial index optimization, the PgBouncer connection pooling, the read replica usage, the vacuum settings, the operational ceiling). It described the verification (the schema consistency test, the isolation test, the integrity lock test, the query performance test, the migration test, the retention test, the restore test).
+
+Chapter 22 begins the API contracts — the specification of the interface between the frontend applications and the backend, and between the platform and the ISPs' own systems. It is the chapter that makes the data model usable by defining the contracts through which the applications and integrations access it.
+
+# Chapter 22 — API Contracts
+
+## 22.0 Why API Contracts Is Its Own Chapter
+
+The previous twenty-one chapters described what the platform stores (Chapter 21), what it does (the state machines, the subsystems, the applications), and how it is secured. Every one of those descriptions was written from the perspective of a party inside the platform: the database table, the subsystem, the application screen. This chapter is written from the perspective of a party outside the platform — the frontend application, the ISP's integration, the partner's system — that reaches into the platform through its API.
+
+The API is the platform's boundary. It is where the tenant isolation is enforced for the outside world, where the authentication is checked, where the rate limits apply, where the idempotency is guaranteed, and where the errors are shaped. A bug in the API is not a bug in one screen — it is a bug in every screen that calls the endpoint, and in every integration that depends on it. The API's contract is the most consequential interface in the entire system.
+
+The chapter treats the API contract as a formal specification, not as a documentation exercise. Every endpoint is defined by:
+
+- **Its URL and method** — the resource-oriented path and the HTTP verb.
+- **Its authentication** — which of the four schemes (subscriber session, staff session, superadmin session, API key) it requires.
+- **Its authorization** — which role and which scope it permits.
+- **Its request shape** — the parameters, the body, the headers.
+- **Its response shape** — the success body, the error body, the headers.
+- **Its failure modes** — the error codes it can return, and what each means.
+- **Its idempotency** — whether it accepts an idempotency key, and what the key's scope is.
+- **Its rate limit** — the specific bucket it uses, and the limits.
+- **Its versioning** — which API version it belongs to.
+
+The chapter's central claim is: **the API is the platform's only external surface, and therefore the API contract is the platform's only externally-visible behavior.** Everything inside the platform (the state machines, the ledgers, the adapters) is invisible to the outside world. What the outside world sees — what the ISP's integration sees, what the frontend application sees, what the auditor sees when they inspect a request — is the API. The contract is what the platform promises to deliver, and it is what the platform is held to.
+
+The chapter is organized to make that claim concrete. It begins with the API architecture — the four audiences, the two surfaces, the single specification. Then the versioning policy. Then the request/response conventions. Then the authentication schemes (one per audience). Then the authorization model (the RBAC and the tenant scoping). Then the error taxonomy (the specific codes and their meanings). Then the rate limiting. Then the idempotency. Then the pagination, filtering, and sorting. Then the webhook contract (for the ISPs' integrations). Then the OpenAPI specification and the tooling around it. Then the observability. Then the prohibitions. Then the verification.
+
+---
+
+## 22.1 The API Architecture
+
+### 22.1.1 The Four Audiences
+
+The platform's API serves four distinct audiences, each with different auth requirements, different rate limits, and different endpoint sets:
+
+**The Captive Portal** — an unauthenticated (or MAC-cookie-authenticated) public application. It calls the API's captive portal endpoints: the tenant config, the package catalog, the payment initiation, the payment status, the voucher redemption. It is the most exposed audience (anyone on the ISP's network can reach it) and has the strictest rate limits.
+
+**The Customer Portal** — an authenticated application for subscribers. It calls the API's customer endpoints: login (OTP), subscription, renewals, payment methods, mandates, payment history, profile, devices, notifications, support. It uses the subscriber session (JWT in an HTTP-only cookie). The rate limits are moderate (the subscriber is a known party).
+
+**The ISP Admin** — an authenticated application for the ISP's staff. It calls the API's ISP endpoints: routers, packages, subscribers, payments, reports, notifications, staff, settings, platform billing. It uses the staff session (JWT in an HTTP-only cookie, optionally MFA-verified). The rate limits are generous (the ISP staff is a trusted party).
+
+**The N.O.U. Superadmin** — an authenticated application for N.O.U.'s staff. It calls the API's superadmin endpoints: tenants, plans, invoices, disputes, enforcement, infrastructure, revenue, filing, tokens, feature flags, settings, audit. It uses the superadmin session (JWT in an HTTP-only cookie, MFA-verified). The rate limits are generous (the N.O.U. staff is the platform's operator).
+
+Plus a fifth audience:
+
+**The Public API for ISPs** — an authenticated API for ISPs' own integrations. The ISP's systems (their CRM, their accounting, their support tools) call the API to read and write the ISP's data programmatically. It uses API keys (not sessions). The endpoint set is a subset of the ISP admin's endpoints (the ones that make sense for programmatic access). The rate limits are defined per API key.
+
+### 22.1.2 The Two Surfaces
+
+The four audiences access the platform through two API surfaces:
+
+**The Session API** — the endpoints used by the web applications. These endpoints accept a JWT (from the staff login or the subscriber OTP) and are scoped to the authenticated user's role and tenant.
+
+**The API Key API** — the endpoints used by ISPs' integrations. These endpoints accept an API key (from the ISP admin's API keys page) and are scoped to the API key's permissions.
+
+The two surfaces share:
+
+- The same URL structure (`/v1/<resource>`).
+- The same request/response conventions.
+- The same error taxonomy.
+- The same rate limiting (with different buckets).
+- The same idempotency.
+- The same webhook contract.
+
+They differ in:
+
+- **Authentication** — JWT vs. API key.
+- **Endpoint set** — the session API has all the endpoints (the web apps need everything); the API key API has a subset (the integrations need read-heavy access to subscribers, payments, subscriptions, and a small write surface for support actions).
+- **Rate limits** — the session API is per-user; the API key API is per-key.
+- **Scopes** — the session API's scopes are the user's roles; the API key API's scopes are defined when the key is created (the ISP chooses which scopes the key has).
+
+### 22.1.3 The Single Specification
+
+Both surfaces are documented in a single OpenAPI specification (served at `/v1/openapi.json`). The specification is the source of truth for the API's behavior. The frontend applications generate their typed clients from it; the ISP's integrators read it (or generate their clients from it); the CI validates every change against it.
+
+The specification is organized by tag:
+
+- `captive` — the captive portal endpoints.
+- `customer` — the customer portal endpoints.
+- `isp` — the ISP admin endpoints.
+- `superadmin` — the superadmin endpoints.
+- `public` — the API key endpoints (the subset available to integrations).
+- `webhooks` — the webhook contract (documented as a separate section).
+
+Each endpoint is tagged with its audience(s). An endpoint available to both the session API and the API key API has both tags (e.g., `["isp", "public"]`).
+
+---
+
+## 22.2 The Versioning Policy
+
+### 22.2.1 URL Versioning
+
+The API is versioned in the URL: `/v1/`, `/v2/`, etc. The current version is `/v1/`. A new version is introduced only when a breaking change is required.
+
+The rationale for URL versioning over header versioning or content negotiation: it is explicit (the version is in every URL, visible in logs and error messages), it is cache-friendly (the CDN and the browser can cache per version), and it is simple (no content negotiation logic in the client).
+
+### 22.2.2 What Is a Breaking Change
+
+A breaking change is any change that would cause a correctly-written client to fail or to behave differently. The specific cases:
+
+- **Removing a field** from a response.
+- **Changing a field's type** (e.g., string to integer).
+- **Changing a field's meaning** (e.g., the value `active` no longer means what it did).
+- **Adding a required request field** (a client that does not send it now fails).
+- **Removing an endpoint.**
+- **Changing an endpoint's URL or method.**
+- **Changing an error code's meaning** (e.g., `NOT_FOUND` is now returned where `FORBIDDEN` was returned).
+- **Changing the authentication requirements.**
+- **Changing the rate limits** (a lower rate limit breaks clients that rely on the old one).
+
+Non-breaking changes (allowed in `/v1/` without a version bump):
+
+- **Adding a new field** to a response (clients that ignore unknown fields are unaffected).
+- **Adding a new optional request field** (clients that do not send it are unaffected).
+- **Adding a new endpoint.**
+- **Adding a new error code** (clients that handle the generic case are unaffected; clients that handle specific codes should be updated but do not break).
+- **Adding a new enum value** (clients that handle the generic case are unaffected; clients that enumerate the values should be updated).
+- **Raising the rate limits** (clients that respect the old limits continue to work).
+
+### 22.2.3 The Deprecation Policy
+
+When a new version is released (`/v2/`), the old version (`/v1/`) is supported for 12 months from the new version's release date. The old version's deprecation is announced:
+
+- **In the response headers** — every response from the deprecated version includes `Deprecation: true` and `Sunset: <date>`.
+- **In the OpenAPI spec** — the deprecated version's spec is marked with `deprecated: true` on the relevant endpoints.
+- **In the changelog** — the deprecation is announced with the migration guide.
+- **In the developer communications** — the ISPs with API keys that use the deprecated version are emailed (via the notification system).
+
+After the 12-month window, the deprecated version returns `410 Gone` (with a link to the current version in the response body).
+
+### 22.2.4 The Version Bump Process
+
+A new version is created when:
+
+1. A breaking change is required.
+2. The change has been designed and reviewed.
+3. The new version's specification is written.
+4. The migration guide is written.
+5. The new version is implemented alongside the old version (both live concurrently).
+6. The new version is released, and the deprecation clock starts on the old version.
+
+The two versions coexist during the deprecation window. The old version continues to work (with the deprecation headers). The new version is available for clients that migrate.
+
+The implementation cost of coexistence is real (both versions' code paths must be maintained), so the platform's goal is to **never need a new version** — by making every change non-breaking. The versioning policy exists as a safety net, not as a routine tool.
+
+---
+
+## 22.3 Request/Response Conventions
+
+### 22.3.1 The Content Type
+
+All requests and responses use `application/json` (except file downloads, which use their specific content types). The `Content-Type` header is required on every request with a body; the `Accept` header is optional (the API always returns JSON).
+
+The API does not support form-encoded request bodies, XML, or other formats. JSON only.
+
+### 22.3.2 The Field Naming
+
+All JSON fields use **snake_case** (`subscriber_id`, not `subscriberId`). This matches the database column naming (Chapter 21 §21.8), so the API responses map directly to the database rows (with the caveat that some fields are computed or transformed).
+
+The rationale: snake_case is the convention of the backend (Python's PEP 8), and keeping the same convention across the database, the backend, and the API avoids the constant mental translation between casings. The frontend (TypeScript) can use camelCase internally if desired, but the API boundary is snake_case.
+
+### 22.3.3 The Single-Resource Response
+
+A request for a single resource returns the resource's fields directly, with no envelope:
+
+```json
+GET /v1/isp/subscribers/sub_7e4a...
+
+200 OK
+{
+  "id": "sub_7e4a...",
+  "phone": "07XX XXX XXX",
+  "name": "John Doe",
+  "status": "active",
+  "created_at": "2026-11-04T10:12:33Z",
+  "last_login_at": "2026-12-01T08:30:00Z"
+}
+```
+
+The rationale: an envelope (e.g., `{"data": {...}}`) adds nesting without adding meaning. The resource's fields are the response; the client that wants the resource reads the top-level fields.
+
+### 22.3.4 The List Response
+
+A request for a list returns the items plus a pagination object:
+
+```json
+GET /v1/isp/subscribers?status=active&limit=20
+
+200 OK
+{
+  "data": [
+    { "id": "sub_7e4a...", "phone": "...", ... },
+    { "id": "sub_8a3b...", "phone": "...", ... }
+  ],
+  "pagination": {
+    "next_cursor": "cur_9c1d...",
+    "has_more": true
+  }
+}
+```
+
+The `data` array contains the items. The `pagination` object contains the cursor for the next page (if any) and the `has_more` flag. The list's total count is not included (a `COUNT(*)` on a large table is expensive; the client paginates until `has_more` is false).
+
+For small, bounded lists (e.g., the plan catalog, the feature flags), the response uses offset-based pagination instead:
+
+```json
+{
+  "data": [...],
+  "pagination": {
+    "total": 4,
+    "offset": 0,
+    "limit": 100
+  }
+}
+```
+
+### 22.3.5 The Timestamps
+
+All timestamps are in **ISO 8601 format with UTC timezone** (`2026-12-04T14:32:33Z`). The trailing `Z` indicates UTC. The frontend converts to the user's local timezone (EAT for Kenyan users) for display.
+
+The API never returns local times or ambiguous timezone-less strings. A timestamp is always a full instant with an explicit timezone.
+
+The rationale: UTC is unambiguous, and the conversion to local time is a display concern that belongs in the frontend. The API's contract is the instant, not the display.
+
+### 22.3.6 The Amounts
+
+All monetary amounts are in **KES minor units** (cents) as integers (Chapter 21 §21.5.3). The API never returns `"800.00"` (a string) or `800.0` (a float) — it returns `80000` (an integer, representing KSh 800.00).
+
+The field names carry the unit suffix: `amount_minor`, `price_minor`, `total_minor`, `subtotal_minor`. The suffix makes the unit explicit at the field level, so a client that sees `amount_minor: 80000` knows it is 800.00 KES, not 80,000 KES.
+
+The frontend formats the amount for display via the shared `format_money` function (Chapter 21 §21.5.3).
+
+### 22.3.7 The IDs
+
+All IDs are **opaque strings with a type prefix**: `sub_` for subscribers, `rtr_` for routers, `tnt_` for tenants, `cmd_` for commands, `txn_` for transactions, `inv_` for invoices, etc.
+
+The prefix is for human readability in logs and error messages (a log line that says `sub_7e4a` is more identifiable than `7e4a-8b3c-...`). The prefix is not used by the API for validation — the API accepts the full ID string and looks it up by the database's UUID (which is the part after the prefix).
+
+The rationale: the prefix makes the IDs self-describing, which helps debugging. The full UUID is still the underlying identifier; the prefix is a display convenience.
+
+### 22.3.8 The Request Headers
+
+Every request includes:
+
+- **`Authorization`** — the authentication credential (see §22.4).
+- **`Content-Type`** — `application/json` (for requests with a body).
+- **`Accept`** — `application/json` (optional, the API always returns JSON).
+- **`X-Request-Id`** — a client-generated request ID (optional; if not provided, the API generates one). The ID is included in the response and in the logs, so a client can correlate a specific request with the server's logs.
+- **`Idempotency-Key`** — for POST requests that require idempotency (see §22.8).
+- **`User-Agent`** — the client's user agent (for auditing and debugging).
+
+### 22.3.9 The Response Headers
+
+Every response includes:
+
+- **`X-Request-Id`** — the request ID (matching the request's header, or the API-generated one).
+- **`X-RateLimit-Limit`** — the rate limit for the bucket the request used (see §22.7).
+- **`X-RateLimit-Remaining`** — the remaining requests in the current window.
+- **`X-RateLimit-Reset`** — the Unix timestamp when the window resets.
+- **`Content-Type`** — `application/json`.
+- **`Cache-Control`** — the caching directive (see §22.10).
+- **`Strict-Transport-Security`** — for HTTPS responses.
+
+The rate limit headers are included on every response (not just the 429 responses), so clients can implement their own rate limiting (proactive throttling) rather than waiting for the 429.
+
+---
+
+## 22.4 The Authentication Schemes
+
+### 22.4.1 The Four Schemes
+
+The platform has four authentication schemes, one per audience (plus the API key scheme, which is the fifth):
+
+**Scheme 1 — Subscriber OTP session (JWT).** Used by the customer portal. The subscriber logs in with phone OTP; the API issues a JWT (in an HTTP-only cookie, and optionally in the response body for the SPA to store in memory). The JWT's claims: `subscriber_id`, `tenant_id`, `session_id`, `expires_at`, `iat`.
+
+**Scheme 2 — ISP staff session (JWT).** Used by the ISP admin. The staff member logs in with email and password (plus MFA if enabled); the API issues a JWT (in an HTTP-only cookie). The JWT's claims: `user_id`, `tenant_id`, `role`, `session_id`, `expires_at`, `mfa_verified`.
+
+**Scheme 3 — N.O.U. staff session (JWT).** Used by the superadmin. The staff member logs in with email and password plus MFA; the API issues a JWT. The JWT's claims: `staff_id`, `role`, `session_id`, `expires_at`, `mfa_verified`.
+
+**Scheme 4 — MAC cookie or URL token.** Used by the captive portal. The router sets a MAC cookie (a signed token containing the device's MAC address) or appends a URL token (a signed token identifying the tenant and router). The portal sends it back to the API in a custom header (`X-MAC-Cookie` for the MAC cookie, or as a query parameter `?token=` for the URL token). The API validates the token's signature against the router's secret (the router's per-tenant secret, which the platform has stored).
+
+**Scheme 5 — API key.** Used by the ISP's integrations (the public API). The ISP creates an API key in the ISP admin (Chapter 19 §19.14.6). The key is a signed token (`nou_live_<random>`) with an associated set of scopes and a tenant. The client sends it in the `Authorization: Bearer <api_key>` header. The API validates the key's hash against the stored hash and checks the scopes.
+
+### 22.4.2 The Session JWT Details
+
+All three JWT schemes use the same token format (RS256, signed with the platform's JWT key from the secrets manager).
+
+The token's claims:
+
+```json
+{
+  "iss": "https://app.nou.ke",
+  "sub": "<user/subscriber/staff id>",
+  "aud": "<the application>",
+  "exp": 1793600000,
+  "iat": 1793000000,
+  "jti": "<session id>",
+  "tenant_id": "<tenant id>",     // for subscriber and ISP staff
+  "role": "<role>",               // for ISP staff and NOU staff
+  "staff_id": "<staff id>",       // for NOU staff only
+  "subscriber_id": "<sub id>",    // for subscriber only
+  "mfa_verified": true            // for staff sessions after MFA
+}
+```
+
+The `tenant_id` claim is the tenant isolation mechanism (Chapter 4 §4.4.3). The API's middleware validates that the claim matches the request's subdomain (for the browser apps) or the API key's tenant (for the public API). A request whose JWT's `tenant_id` does not match the request's tenant is rejected.
+
+The `mfa_verified` claim is false for the initial session (immediately after password login, before MFA). The API's middleware checks `mfa_verified` for endpoints that require MFA (the superadmin's all endpoints, the ISP admin's sensitive endpoints like payment configuration and staff management). An endpoint that requires MFA returns 401 (with a `mfa_required` error code) if the claim is false.
+
+### 22.4.3 The Refresh Mechanism
+
+For the session JWT schemes, the token is short-lived (8 hours for staff, 24 hours for subscribers). The refresh is done via a separate refresh token:
+
+- The refresh token is a longer-lived token (30 days) stored in an HTTP-only cookie.
+- The client sends the refresh token to `/v1/auth/refresh` when the session JWT is about to expire.
+- The API validates the refresh token, checks that the session has not been revoked, and issues a new session JWT (and rotates the refresh token).
+
+The refresh token rotation (each refresh invalidates the old refresh token and issues a new one) prevents replay attacks — if a refresh token is used twice, the second use is a signal of theft, and the API invalidates the entire session.
+
+### 22.4.4 The Logout
+
+The logout endpoint (`POST /v1/auth/logout`) invalidates the current session (the JWT's `jti` is added to the session revocation list, and the session is marked `revoked` in the database). The client clears the JWT and the refresh token.
+
+The "log out all devices" endpoint (`POST /v1/auth/logout-all`) invalidates all the user's sessions (all JWTs with the same `sub` claim). The client's current session is also invalidated.
+
+The session revocation is checked on every request — the API's middleware verifies that the JWT's `jti` is not in the revocation list. A revoked session returns 401.
+
+### 22.4.5 The Captive Portal's Token
+
+The captive portal's auth is different from the session JWT schemes. The portal is not a persistent session — it is a per-network-connection authentication. The MAC cookie or URL token serves as the credential.
+
+**The MAC cookie:** the router sets a cookie (via a redirect) containing the device's MAC address and a signature (HMAC-SHA256 with the router's per-tenant secret). The portal sends the cookie's value to the API in the `X-MAC-Cookie` header. The API validates the signature (recomputing the HMAC and comparing) and extracts the MAC address.
+
+**The URL token:** for CNAs that strip cookies, the router appends a token to the portal's URL (`?token=<signed_token>`). The token contains the tenant ID, the router ID, and a nonce (a random value that the router includes to prevent replay). The API validates the token's signature (against the router's secret) and extracts the tenant and router.
+
+The MAC cookie or URL token does not identify a subscriber — it identifies a device on a specific router. The subscriber is identified by their phone number at checkout (or by their existing session, if the MAC cookie matches a known subscriber's device).
+
+The captive portal's auth is the weakest of the schemes (anyone with a device on the network has the credential). But the captive portal's operations are constrained — it can only see the package catalog, initiate a payment (which requires the subscriber's M-Pesa PIN at the provider), and check the payment's status. It cannot access the subscriber's account, history, or any persistent data. The weak auth is acceptable because the operations are limited.
+
+### 22.4.6 The API Key Details
+
+The API key is a string with a recognizable prefix (`nou_live_<random>` for live keys, `nou_test_<random>` for sandbox keys). The key's hash (SHA-256) is stored in `tenant_<uuid>.api_keys`.
+
+The API key's scopes: when the ISP creates the key (Chapter 19 §19.14.6), they select the scopes the key has:
+
+- `subscribers:read` — read subscriber data.
+- `subscribers:write` — create/update subscribers (limited — the ISP's integration can update the subscriber's name and email, but not the subscription's state).
+- `payments:read` — read payment data.
+- `subscriptions:read` — read subscription data.
+- `subscriptions:write` — cancel subscriptions (a specific scope — the integration can cancel but not create).
+- `reports:read` — read the reports.
+- `webhooks:manage` — register and manage webhook endpoints.
+
+The API key cannot have the `admin:*` scopes (those are reserved for the ISP admin's session auth, not the API). The API key cannot modify the tenant's settings, create packages, enroll routers, or access the platform billing. Those actions require the ISP admin's session.
+
+The API key's tenant is fixed at creation. The key's requests are scoped to that tenant. A key created for Tenant A cannot access Tenant B's data (the API's middleware validates the tenant).
+
+The API key's rate limit is per-key (see §22.7). The ISP can see the key's usage in the ISP admin (the request count, the error rate).
+
+---
+
+## 22.5 The Authorization Model
+
+### 22.5.1 The Three Layers
+
+Every request's authorization is checked at three layers:
+
+**Layer 1 — Authentication.** Is the request authenticated? The middleware validates the JWT's signature, the session's non-revocation, the API key's hash. A failed authentication returns 401.
+
+**Layer 2 — Tenant scoping.** Is the request's tenant the same as the authenticated user's tenant? The middleware compares the JWT's `tenant_id` claim (or the API key's tenant) with the request's tenant (from the subdomain, the path parameter, or the `tenant_id` query parameter). A mismatch returns 404 (not 403 — the 404 avoids revealing the existence of the resource in another tenant).
+
+**Layer 3 — Role and scope.** Does the authenticated user have the role or scope for this endpoint? The middleware checks the JWT's `role` claim (or the API key's scopes) against the endpoint's required role. A mismatch returns 403.
+
+The three layers are independent — a bug in one does not bypass the others. A request that passes layer 1 (authenticated) but fails layer 2 (wrong tenant) returns 404. A request that passes layers 1 and 2 but fails layer 3 (wrong role) returns 403.
+
+### 22.5.2 The Role Enforcement
+
+Each endpoint declares its required role:
+
+- **ISP admin endpoints** — the required role is one of `admin`, `technician`, `accountant`, `support`, `read_only`. The endpoint is accessible only to the roles that have the permission (per the matrix in Chapter 19 §19.2.2).
+- **Superadmin endpoints** — the required role is one of `platform_admin`, `billing_operator`, `operations_engineer`, `auditor`. The endpoint is accessible only to the roles that have the permission (per the matrix in Chapter 20 §20.2.2).
+- **Customer portal endpoints** — the required role is `subscriber`. The endpoint is accessible only to the authenticated subscriber, and only for their own data (the subscriber's ID is in the JWT's `sub` claim).
+- **Captive portal endpoints** — the required role is `captive` (the MAC cookie or URL token). The endpoint is accessible to anyone with the token, and the operations are limited to the captive portal's scope.
+- **Public API endpoints** — the required scope is one of the API key scopes. The endpoint is accessible only if the key has the scope.
+
+The role check is implemented as a decorator on each endpoint in FastAPI (`@require_role("admin", "accountant")` or `@require_scope("payments:read")`). The decorator is evaluated before the endpoint's handler runs; a failure returns 403 before any business logic executes.
+
+### 22.5.3 The Resource Ownership
+
+For endpoints that access a specific resource (e.g., `GET /v1/isp/subscribers/:id`), the authorization includes a resource-ownership check: the requested resource must belong to the authenticated user's tenant (or, for subscriber endpoints, to the authenticated subscriber).
+
+The check is implemented as a WHERE clause in the query: `WHERE id = :id AND tenant_id = :authenticated_tenant_id`. If the resource exists but belongs to a different tenant, the query returns no rows, and the endpoint returns 404 (the resource does not exist from the requester's perspective).
+
+The 404 (not 403) is deliberate — it does not reveal whether the resource exists in another tenant. A 403 would leak that information (the requester would know the resource exists but is not theirs). The 404 is the safe response.
+
+### 22.5.4 The Cross-Tenant Reads
+
+The superadmin's endpoints are the only ones that can read across tenants (Chapter 20 §20.1.3). The superadmin's requests are not scoped to a specific tenant in the JWT (there is no `tenant_id` claim). Instead, the endpoints take a `tenant_id` parameter (validated against the registry), and the query is scoped to that tenant.
+
+The `tenant_id` parameter in the superadmin's requests is validated: the tenant must exist (else 404), must be in the appropriate status (else 410 for archived, 403 for pending), and the superadmin's role must permit the operation (else 403).
+
+The superadmin's cross-tenant access is audited (every read is logged in the audit log, Chapter 20 §20.16). The ISP can see who from N.O.U. accessed their data, when, and why.
+
+### 22.5.5 The Impersonation's Authorization
+
+The impersonation (Chapter 20 §20.5.5) creates a special session: the JWT's `sub` is the ISP's admin user ID, the JWT's `tenant_id` is the ISP's tenant, but the JWT also contains the impersonating staff member's ID in a custom claim (`impersonator_id`) and the impersonation session ID (`impersonation_session_id`).
+
+The API's middleware validates that the impersonation session is active (not expired, not ended). The endpoint's authorization uses the impersonated user's role (the ISP's admin), not the impersonating staff member's role — the impersonation gives the staff member the ISP's admin permissions, within the ISP's tenant.
+
+The audit log records both the impersonated action (attributed to the ISP's admin, as the "acting user") and the impersonation context (the staff member's ID, the session ID). The ISP's audit log shows "N.O.U. staff member [name] impersonating [ISP admin name]" for every action.
+
+---
+
+## 22.6 The Error Taxonomy
+
+### 22.6.1 The Error Response Format
+
+Every error response uses the **RFC 7807 Problem Details** format:
+
+```json
+{
+  "type": "https://api.nou.ke/errors/validation-failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "The phone number is not a valid Kenyan number.",
+  "instance": "/v1/customer/renew",
+  "error_code": "VALIDATION_FAILED",
+  "errors": [
+    {
+      "field": "phone",
+      "code": "INVALID_PHONE",
+      "message": "The phone number must be a valid Kenyan number (07XX XXX XXX or +254 7XX XXX XXX)."
+    }
+  ],
+  "request_id": "req_8a2f..."
+}
+```
+
+The fields:
+
+- **`type`** — a URI that identifies the error class (used by clients to branch on the error type programmatically).
+- **`title`** — a human-readable summary (same for all errors of this type).
+- **`status`** — the HTTP status code (also in the response status line).
+- **`detail`** — a human-readable explanation specific to this occurrence (the actual error).
+- **`instance`** — the request path (which endpoint failed).
+- **`error_code`** — the platform's stable error code (used by clients to handle specific errors).
+- **`errors`** — an array of field-level errors (for validation errors; empty for other errors).
+- **`request_id`** — the request ID (for correlation with logs and support).
+
+The `error_code` is the most important field for programmatic handling. It is stable — it does not change between versions (unless the error's meaning changes, which would be a breaking change). The clients branch on `error_code`, not on `detail` (which is human-readable and may change).
+
+### 22.6.2 The HTTP Status Codes
+
+The platform uses the following HTTP status codes:
+
+| Status | When |
+|---|---|
+| **200 OK** | The request succeeded; the response body contains the resource or the list. |
+| **201 Created** | A new resource was created (POST requests that create); the response body contains the new resource and a `Location` header. |
+| **202 Accepted** | The request was accepted for async processing; the response body contains the job/task ID (used for the billing run, the report generation, the agent update push). |
+| **204 No Content** | The request succeeded with no response body (DELETE requests, some PATCH requests). |
+| **400 Bad Request** | The request is malformed (invalid JSON, missing required header, unparseable path parameter). |
+| **401 Unauthorized** | The authentication is missing or invalid (no JWT, expired JWT, invalid API key). |
+| **403 Forbidden** | The authentication is valid but the authorization is denied (wrong role, wrong scope, impersonation not permitted). |
+| **404 Not Found** | The resource does not exist (or exists in a different tenant, or in a different subscriber's account). |
+| **409 Conflict** | The request conflicts with the current state (e.g., a package version is locked, an invoice is paid, a subscription is already ended). |
+| **410 Gone** | The resource was deleted (archived tenant, sunset API version). |
+| **422 Unprocessable Entity** | The request is well-formed but semantically invalid (validation failure — a phone number with the wrong format, a date in the past, a negative amount). |
+| **429 Too Many Requests** | The rate limit is exceeded (see §22.7). |
+| **500 Internal Server Error** | An unexpected error on the server (a bug, a database failure). |
+| **503 Service Unavailable** | A dependency is down (the database is unreachable, the payment provider is down). |
+
+The choice between 400 and 422: 400 is for malformed requests (the API cannot parse the request); 422 is for semantically invalid requests (the API parsed the request but the values fail validation). The distinction matters for the client: a 400 usually indicates a client bug; a 422 indicates a user input error that the client should display to the user.
+
+### 22.6.3 The Error Codes
+
+The platform's error codes (the `error_code` field) are grouped by category:
+
+**Authentication and authorization (401, 403):**
+- `UNAUTHENTICATED` — no credential or invalid credential.
+- `SESSION_EXPIRED` — the JWT is expired; the client should refresh.
+- `SESSION_REVOKED` — the JWT was revoked (logout, admin action).
+- `MFA_REQUIRED` — the endpoint requires MFA; the session has not completed it.
+- `INVALID_API_KEY` — the API key is invalid or revoked.
+- `FORBIDDEN` — the authenticated user lacks the required role or scope.
+- `CROSS_TENANT_FORBIDDEN` — the request targets a different tenant.
+- `IMPERSONATION_EXPIRED` — the impersonation session has ended.
+
+**Resource errors (404, 409, 410):**
+- `NOT_FOUND` — the resource does not exist.
+- `CONFLICT` — the request conflicts with the current state.
+- `ALREADY_EXISTS` — a resource with the same unique field already exists.
+- `GONE` — the resource was deleted (archived tenant, sunset API version).
+- `TENANT_ARCHIVED` — the tenant is archived.
+- `TENANT_PENDING` — the tenant is pending verification.
+
+**Validation errors (400, 422):**
+- `VALIDATION_FAILED` — the request values are invalid.
+- `INVALID_PHONE` — a phone number with the wrong format.
+- `INVALID_EMAIL` — an email with the wrong format.
+- `INVALID_AMOUNT` — a monetary amount with the wrong sign or magnitude.
+- `INVALID_DATE` — a date that is not valid (in the past for a future action, etc.).
+- `MISSING_REQUIRED_FIELD` — a required field is absent.
+- `INVALID_STATE_TRANSITION` — a transition that is not permitted in the current state.
+
+**Business logic errors (409, 422):**
+- `TENANT_ENFORCEMENT_BLOCKED` — the tenant's enforcement state blocks the action (Chapter 8 §8.5).
+- `PAYMENT_CHANNEL_UNVERIFIED` — the payment channel is not verified (Chapter 9 §9.5).
+- `PACKAGE_VERSION_LOCKED` — the package version is locked and cannot be edited (Chapter 14 §14.3).
+- `PACKAGE_NOT_AVAILABLE` — the package is not available (archived, superseded).
+- `SUBSCRIPTION_STATE_INVALID` — the subscription's state does not permit the action (e.g., cancel an ended subscription).
+- `INVOICE_NOT_EDITABLE` — the invoice is not editable (paid, void, closed period).
+- `DISPUTE_ALREADY_OPEN` — a dispute is already open for this invoice.
+- `ROUTER_OFFLINE` — the router is offline (for provisioning operations).
+- `COMMAND_EXPIRED` — the provisioning command has expired.
+- `MAX_RETRIES_EXCEEDED` — the provisioning command has exhausted its retries.
+- `OTP_RATE_LIMITED` — the OTP rate limit is exceeded (Chapter 18 §18.2.3).
+- `OTP_EXPIRED` — the OTP has expired.
+- `OTP_INVALID` — the OTP is incorrect.
+- `VOUCHER_INVALID` — the voucher code is not valid.
+- `VOUCHER_ALREADY_USED` — the voucher has already been redeemed.
+
+**Rate and dependency errors (429, 503):**
+- `RATE_LIMITED` — the rate limit is exceeded (see §22.7).
+- `SMS_PROVIDER_UNAVAILABLE` — the SMS provider is down.
+- `PAYMENT_PROVIDER_UNAVAILABLE` — the payment provider is down.
+- `DATABASE_UNAVAILABLE` — the database is down (this is a 500 with a specific code, not a 503 — the client cannot do anything about it).
+- `SERVICE_UNAVAILABLE` — the platform is undergoing maintenance.
+
+**Server errors (500):**
+- `INTERNAL_ERROR` — an unexpected server error.
+- `CONFIGURATION_ERROR` — a platform misconfiguration (should not happen in production; if it does, the operations team is alerted).
+
+The full list is in the OpenAPI spec's `ErrorCode` enum (the spec includes every code the API can return, with its description and the HTTP status it accompanies).
+
+### 22.6.4 The Error Response Examples
+
+**A validation failure (422):**
+
+```json
+{
+  "type": "https://api.nou.ke/errors/validation-failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "The request contains invalid values.",
+  "instance": "/v1/customer/renew",
+  "error_code": "VALIDATION_FAILED",
+  "errors": [
+    {
+      "field": "phone",
+      "code": "INVALID_PHONE",
+      "message": "The phone number must be a valid Kenyan number."
+    }
+  ],
+  "request_id": "req_8a2f..."
+}
+```
+
+**A business logic error (409):**
+
+```json
+{
+  "type": "https://api.nou.ke/errors/package-version-locked",
+  "title": "Package version is locked",
+  "status": 409,
+  "detail": "Package version pv_8a2f is referenced by 47 subscriptions and cannot be edited. Create a new version instead.",
+  "instance": "/v1/isp/packages/pkg_3c19/versions/pv_8a2f",
+  "error_code": "PACKAGE_VERSION_LOCKED",
+  "errors": [],
+  "request_id": "req_9c1d..."
+}
+```
+
+**A rate limit error (429):**
+
+```json
+{
+  "type": "https://api.nou.ke/errors/rate-limited",
+  "title": "Too many requests",
+  "status": 429,
+  "detail": "The rate limit for this endpoint has been exceeded. The limit resets in 45 seconds.",
+  "instance": "/v1/customer/auth/otp/request",
+  "error_code": "RATE_LIMITED",
+  "errors": [],
+  "request_id": "req_8a2f..."
+}
+```
+
+The 429 response also includes the `Retry-After` header (the number of seconds until the limit resets).
+
+### 22.6.5 The Error Sanitization
+
+The error responses never include:
+
+- **Stack traces** — the client sees a `request_id`, and the operations team looks up the stack trace from the logs by that ID.
+- **Internal identifiers** — no database table names, no internal class names, no server paths.
+- **Sensitive data** — no passwords, no tokens, no card numbers, no full PII (the error's `errors` array may reference the field, but not the value).
+- **Another tenant's data** — the error's detail is generic ("The resource does not exist"), not revealing another tenant's identifier or state.
+
+The sanitization is enforced by an error-handling middleware that catches all exceptions and formats them via the RFC 7807 structure. The internal exception is logged (with the full details) and the client receives the sanitized version.
+
+The `request_id` in the error is the link between the client's view and the server's logs. A support engineer with the `request_id` can look up the full exception, the request, the response, and the traces.
+
+---
+
+## 22.7 Rate Limiting
+
+### 22.7.1 The Rate Limit Buckets
+
+The rate limits are applied in buckets, each with its own counter:
+
+| Bucket | Scope | Limit | Window |
+|---|---|---|---|
+| `global` | Per API instance | 10,000 req/s | 1s |
+| `tenant_default` | Per tenant | 1,000 req/min | 1m |
+| `user_default` | Per authenticated user | 300 req/min | 1m |
+| `ip_default` | Per client IP | 100 req/min | 1m |
+| `auth_otp` | Per phone number (OTP requests) | 1 req/60s | 60s |
+| `auth_login` | Per email (staff login) | 5 req/min | 1m |
+| `payment_initiate` | Per subscriber | 5 req/min | 1m |
+| `payment_callback` | Per provider IP | 100 req/s | 1s |
+| `api_key_default` | Per API key | 500 req/min | 1m |
+| `public_report` | Per tenant (report generation) | 10 req/hour | 1h |
+
+The buckets are independent — a request must pass all the applicable buckets. A request that fails the `user_default` bucket returns 429 even if the `tenant_default` bucket has room. The most restrictive bucket determines the effective limit for the request.
+
+### 22.7.2 The Rate Limit Algorithm
+
+The platform uses a **token bucket** algorithm (the standard for rate limiting). Each bucket has:
+
+- A capacity (the burst limit).
+- A refill rate (the sustained rate).
+- A current count (the tokens available).
+
+A request consumes one token from each applicable bucket. If any bucket has no tokens, the request is rejected (429). The bucket refills at its rate; when the bucket is full, additional tokens are discarded (the burst is capped).
+
+The token bucket is implemented in Redis (the shared rate limit store). The counters are per-bucket, keyed by the scope (e.g., `ratelimit:tenant_default:tnt_8f2a`). The operations are atomic (Redis's `INCR` or a Lua script for the token bucket).
+
+The token bucket has an advantage over a fixed window: it allows bursts (a client can send 100 requests in a second if it has saved up 100 tokens) while still enforcing the sustained rate (the client cannot send 100 requests every second indefinitely). This is more forgiving for the legitimate clients (which have occasional bursts) while still protecting the platform from the abusive clients (which would sustain the burst).
+
+### 22.7.3 The Rate Limit Headers
+
+Every response includes:
+
+- `X-RateLimit-Limit` — the most restrictive bucket's limit (the effective limit for this request).
+- `X-RateLimit-Remaining` — the remaining tokens in the most restrictive bucket.
+- `X-RateLimit-Reset` — the Unix timestamp when the most restrictive bucket will have at least one token (the time until the next request can succeed).
+
+For a 429 response, the `Retry-After` header is also included (the number of seconds until the next request can succeed — the same value as `X-RateLimit-Reset` minus the current time).
+
+The headers are included on every response (not just the 429s), so the client can implement proactive throttling (slowing down before hitting the limit).
+
+### 22.7.4 The Rate Limit Overrides
+
+Some endpoints have specific rate limits (e.g., the payment initiation is 5 req/min per subscriber, not 300 req/min per user). The endpoint's specific bucket is in addition to the general buckets — the request must pass both.
+
+The specific limits are documented in the OpenAPI spec per endpoint (the `x-rate-limit` extension). The client's generated code can read the extension and apply the client-side rate limiting accordingly.
+
+The rate limits can be overridden per tenant (e.g., a large ISP gets a higher `tenant_default` limit) and per API key (the ISP's integration can have a higher limit than the default). The overrides are stored in the platform's configuration (`public.global_settings` or the tenant's settings) and applied at the rate limiter.
+
+### 22.7.5 The Abuse Detection
+
+Beyond the rate limits, the platform monitors for abuse patterns:
+
+- **Sustained 429s** — a client that consistently hits the rate limit is flagged for investigation (it may be misbehaving, or it may have a legitimate need for a higher limit).
+- **Bursty patterns** — a client that sends many requests in a short window, then waits, then bursts again — is flagged (it may be a script, not a human).
+- **Credential stuffing** — many failed logins from different IPs for the same account — is flagged (it may be an attack).
+- **OTP bombing** — many OTP requests for the same phone number — is rate limited (per the `auth_otp` bucket) and flagged.
+
+The flagged patterns are visible in the superadmin's infrastructure section (a new panel for abuse detection). The operations team reviews them and takes action (blocking the IP, disabling the API key, contacting the ISP).
+
+---
+
+## 22.8 Idempotency
+
+### 22.8.1 The Idempotency-Key Header
+
+POST requests that create resources (payments, vouchers, subscriptions, refunds) accept an `Idempotency-Key` header. The header's value is a client-generated unique string (typically a UUID). The header is optional but recommended for any request where a retry could create a duplicate.
+
+When the header is present:
+
+1. The API checks the idempotency store (Redis, keyed by `(tenant_id, idempotency_key)`) for an existing record.
+2. If a record exists, the API returns the recorded response (with `Idempotency-Replayed: true`).
+3. If no record exists, the API processes the request and stores the response (with a 24-hour TTL).
+
+The stored response includes the status code, the body, and the relevant headers. The replay returns the same response as the original (same status, same body) — the client cannot distinguish a replay from a first-time success except by the `Idempotency-Replayed: true` header.
+
+### 22.8.2 The Idempotency Scope
+
+The idempotency key is scoped to the tenant (for the tenant-scoped endpoints) or to the authenticated user (for the user-scoped endpoints). Two different tenants can use the same idempotency key without collision (the store key includes the tenant ID).
+
+The idempotency key is not scoped to the endpoint — the same key used on two different endpoints is a conflict (the second request returns the first response, which is the wrong shape). The client should use a fresh key for each distinct operation.
+
+### 22.8.3 The Server-Side Idempotency
+
+Some operations have server-side idempotency that does not require the `Idempotency-Key` header:
+
+- **Payment initiation** — the payment initiation endpoint uses the server-side initiation key (Chapter 9 §9.6.3): `hash(tenant_id, subscriber_id, package_version_id, phone, floor_to_60s(now()))`. A double-tap within the same 60-second window returns the same transaction.
+- **Webhook delivery** — the webhook sender includes an `event_id` in the payload, and the ISP's endpoint should dedupe by that ID (see §22.11).
+- **Callback processing** — the payment callback processing is idempotent on `(tenant_id, provider, provider_txn_id)` (Chapter 9 §9.7.4).
+
+These server-side idempotencies are guarantees regardless of whether the client sends an `Idempotency-Key`. The header is for the client-side idempotency (the client retrying a request it is not sure succeeded).
+
+### 22.8.4 The Idempotency Limitations
+
+The idempotency has two limitations:
+
+**Time-bounded.** The stored response has a 24-hour TTL. A retry after 24 hours is treated as a new request (the store has no record; the operation runs again). The client should not rely on idempotency for retries more than 24 hours after the original.
+
+**Response-memory.** The stored response is the exact response from the original request. If the original response included a state-dependent value (e.g., a timestamp), the replay includes the same timestamp (not the current time). This is correct (the operation's result is fixed), but clients should not expect a replay to reflect the current state.
+
+---
+
+## 22.9 Pagination, Filtering, and Sorting
+
+### 22.9.1 The Cursor-Based Pagination
+
+Most lists use cursor-based pagination:
+
+```
+GET /v1/isp/subscribers?limit=20&cursor=cur_9c1d...
+```
+
+The `limit` parameter sets the page size (default 20, max 100). The `cursor` parameter is the pagination token from the previous response's `pagination.next_cursor`.
+
+The response:
+
+```json
+{
+  "data": [...],
+  "pagination": {
+    "next_cursor": "cur_9c1d...",
+    "has_more": true
+  }
+}
+```
+
+The `next_cursor` is an opaque string that encodes the last item's sort key. The API uses it to fetch the next page (the `WHERE (sort_key) > (cursor_value)` query). The client treats the cursor as opaque (it does not parse it).
+
+The cursor-based pagination is stable under concurrent modifications — a new item added between pages does not shift the existing pages (unlike offset pagination, where an insertion shifts everything). This matters for the lists that change frequently (subscribers, payments).
+
+### 22.9.2 The Offset-Based Pagination
+
+Small, bounded lists (the plan catalog, the feature flags, the payment channels) use offset-based pagination:
+
+```
+GET /v1/isp/packages?offset=0&limit=50
+```
+
+The response includes `pagination.total` (the total count), `pagination.offset`, and `pagination.limit`. The client paginates by incrementing `offset`.
+
+The offset-based pagination is simpler for the small lists (the total is cheap to compute, and the drift is not a concern). It is not used for the large lists (the `COUNT(*)` would be expensive, and the drift would be visible).
+
+### 22.9.3 The Filtering
+
+The filtering uses the `filter[<field>]=<value>` syntax:
+
+```
+GET /v1/isp/subscribers?filter[state]=active&filter[package_version_id]=pv_8a2f&filter[created_at][gte]=2026-11-01
+```
+
+The `filter` prefix groups the filters. The field name is in brackets. The operator (for ranges) is a nested key (`gte`, `lte`, `gt`, `lt`, `eq`, `neq`, `in`).
+
+The available filters are documented per endpoint in the OpenAPI spec (the `x-filters` extension lists the fields and operators). A filter on an undocumented field returns 422 (the field is not filterable).
+
+The filter values are validated against the field's type (a date filter must be a valid date, an enum filter must be a valid enum value). An invalid filter value returns 422.
+
+### 22.9.4 The Sorting
+
+The sorting uses the `sort` parameter:
+
+```
+GET /v1/isp/subscribers?sort=-created_at
+```
+
+The `-` prefix means descending (newest first); no prefix means ascending (oldest first). Multiple sort fields are comma-separated (`?sort=-state,created_at`).
+
+The available sort fields are documented per endpoint (the `x-sorts` extension). A sort on an unsortable field returns 422.
+
+The default sort is per endpoint (e.g., the subscribers default to `-created_at`, the packages to `name`, the invoices to `-issued_at`). The OpenAPI spec documents the default.
+
+### 22.9.5 The Field Selection
+
+The field selection uses the `fields` parameter:
+
+```
+GET /v1/isp/subscribers?fields=id,name,phone,state
+```
+
+The response includes only the selected fields (plus the `id`, which is always included). The field selection is useful for the clients that need only a few fields (it reduces the payload and the parsing time).
+
+The available fields are the resource's fields (documented in the OpenAPI spec). An unknown field returns 422.
+
+---
+
+## 22.10 Caching
+
+### 22.10.1 The Cache-Control Headers
+
+The API sets the `Cache-Control` header per endpoint:
+
+- **No caching** (`Cache-Control: no-store, no-cache, must-revalidate`) — for the endpoints with user-specific data that changes frequently (the subscriber's subscription, the payment status, the ISP's dashboard). The browser does not cache; the CDN does not cache.
+- **Short cache** (`Cache-Control: private, max-age=60`) — for the endpoints with data that changes slowly (the ISP's packages, the tenant config). The browser caches for 60 seconds; the CDN does not cache (the `private` directive).
+- **Long cache** (`Cache-Control: public, max-age=3600`) — for the endpoints with static data (the plan catalog, the feature flags). The browser and the CDN cache for 1 hour.
+- **ETag** — for the endpoints where the data changes rarely, the API sets an `ETag` header (a hash of the response body). The client's next request sends the `If-None-Match` header with the ETag; if the data has not changed, the API returns 304 (Not Modified), saving the bandwidth.
+
+The `Cache-Control` directives are documented per endpoint in the OpenAPI spec (the `x-cache-control` extension).
+
+### 22.10.2 The CDN Caching
+
+The CDN (Chapter 4 §5.5) caches the static assets and the endpoints with `public` cache directives. The `/portal/config` endpoint (the captive portal's tenant config) is CDN-cached for 60 seconds (the cache key includes the tenant's subdomain).
+
+The CDN does not cache the authenticated endpoints (the `private` directive prevents it) or the POST/PATCH/DELETE requests (the CDN only caches GETs).
+
+### 22.10.3 The Client-Side Caching
+
+The frontend applications use their own client-side caching (React Query for the customer portal and the ISP admin, a service worker for the captive portal). The client-side cache respects the `Cache-Control` headers (it does not cache the `no-store` endpoints) and uses the `ETag` for the conditional requests.
+
+The client-side cache is not the API's responsibility — it is the client's — but the API's headers are what make the client-side caching possible. The API's `Cache-Control` and `ETag` headers are the contract.
+
+---
+
+## 22.11 The Webhook Contract
+
+### 22.11.1 The Webhook Model
+
+The ISP can register webhook endpoints to receive events from the platform. The events are the ISP's own data events (subscriber payments, subscription state changes, provisioning outcomes), not the platform's internal events (tenant enforcement, plan changes — those are N.O.U.'s business).
+
+The webhook registration is done in the ISP admin (Chapter 19 §19.14.6, extended to include webhook URLs). The ISP provides:
+
+- The URL (HTTPS only).
+- The event types to subscribe to.
+- The secret (a shared secret for the HMAC signature).
+
+The platform sends the events to the URL via POST. The ISP's endpoint processes the event and returns 200 (acknowledged).
+
+### 22.11.2 The Event Types
+
+The platform's webhook event types:
+
+| Event type | When |
+|---|---|
+| `payment.verified` | A subscriber's payment is verified (Chapter 9 §9.8). |
+| `payment.failed` | A subscriber's payment fails. |
+| `payment.refunded` | A payment is refunded (Chapter 19 §19.9.3). |
+| `subscription.activated` | A subscription becomes active (Chapter 15 §15.3.2). |
+| `subscription.renewed` | A subscription is renewed (Chapter 15 §15.4.3). |
+| `subscription.grace_entered` | A subscription enters grace (Chapter 15 §15.5.1). |
+| `subscription.suspended` | A subscription is suspended (Chapter 15 §15.5.5). |
+| `subscription.reactivated` | A suspended subscription is restored (Chapter 15 §15.6.2). |
+| `subscription.ended` | A subscription ends (Chapter 15 §15.8). |
+| `provisioning.succeeded` | A provisioning command succeeds (Chapter 13 §13.7). |
+| `provisioning.failed` | A provisioning command fails (dead-letter, expired). |
+| `platform_invoice.issued` | N.O.U. issues an invoice to the ISP (Chapter 8 §8.3). |
+| `platform_invoice.paid` | The ISP's platform invoice is paid (Chapter 8 §8.4). |
+| `tenant.enforcement_changed` | The ISP's enforcement state changes (Chapter 8 §8.5). |
+
+The ISP subscribes to the specific types they need (e.g., an ISP's CRM subscribes to `subscription.*`; the ISP's accounting subscribes to `payment.*` and `platform_invoice.*`). The subscription is per-endpoint (the ISP can have multiple webhook endpoints, each with its own event types).
+
+### 22.11.3 The Payload Format
+
+Every webhook delivery is a POST with a JSON body:
+
+```json
+{
+  "event_id": "evt_8a2f...",
+  "event_type": "subscription.activated",
+  "occurred_at": "2026-12-04T14:32:33Z",
+  "tenant_id": "tnt_9d31...",
+  "data": {
+    "subscription_id": "sub_7e4a...",
+    "subscriber_id": "sub_8a3b...",
+    "package_version_id": "pv_9c1d...",
+    "activated_at": "2026-12-04T14:32:33Z",
+    "expires_at": "2027-01-04T23:59:59+03:00"
+  }
+}
+```
+
+The `event_id` is unique per event (a UUID v7). The `event_type` is one of the types above. The `occurred_at` is the event's timestamp. The `tenant_id` is the ISP's tenant (the webhook is scoped to the ISP's data — the ISP does not receive events for other tenants). The `data` object is the event-specific payload (the fields vary per event type, documented in the OpenAPI spec).
+
+The payload is signed with the HMAC-SHA256 of the raw body, using the webhook's secret. The signature is in the `X-Webhook-Signature` header, prefixed with `sha256=`:
+
+```
+X-Webhook-Signature: sha256=5d41402abc4b2a76b9719d911017c592...
+```
+
+The ISP's endpoint verifies the signature before processing the event (a request with an invalid signature is rejected — it may be a forged event or a misconfigured secret).
+
+### 22.11.4 The Delivery Mechanism
+
+The webhook delivery is asynchronous — the event is published to the platform's event bus (the same one that the internal subsystems use), and a dedicated webhook sender picks it up, determines the subscribed endpoints, and delivers to each.
+
+The sender processes the events in order (per endpoint) — the events for a given endpoint are delivered in the order they occurred. This ordering matters for the events that depend on each other (e.g., `subscription.renewed` after `payment.verified`).
+
+The sender's delivery attempt:
+1. Construct the payload.
+2. Sign the payload.
+3. POST to the endpoint.
+4. Wait for a 2xx response (timeout: 30 seconds).
+5. If 2xx, record the delivery as `success`.
+6. If non-2xx or timeout, record the attempt as `failed` and schedule a retry.
+
+### 22.11.5 The Retry Policy
+
+The webhook delivery retries on failure:
+
+- **Attempt 1** — immediate (within seconds of the event).
+- **Attempt 2** — after 1 minute.
+- **Attempt 3** — after 5 minutes.
+- **Attempt 4** — after 30 minutes.
+- **Attempt 5** — after 2 hours.
+- **Attempt 6** — after 6 hours.
+- **Attempt 7** — after 24 hours.
+- **Attempt 8–10** — after 24 hours each.
+
+After 10 failed attempts (over ~4 days), the delivery is marked as `dead_letter` and the ISP is notified (via the ISP admin's alerts and an email to the ISP's admin contact). The dead-letter event is visible in the ISP admin's webhook log (a new section, part of the API keys page).
+
+The retry is idempotent on the ISP's side — the ISP's endpoint receives the same `event_id` on each retry, and it should dedupe (ignore an event it has already processed). The platform does not guarantee at-most-once delivery; it guarantees at-least-once. The ISP's endpoint must handle the duplicates.
+
+### 22.11.6 The Delivery Log
+
+Every webhook delivery is recorded in `public.webhook_deliveries`:
+
+```sql
+CREATE TABLE public.webhook_deliveries (
+  id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id             UUID NOT NULL REFERENCES public.tenants(id),
+  endpoint_id           UUID NOT NULL,               -- the webhook endpoint registration
+  event_id              UUID NOT NULL,
+  event_type            TEXT NOT NULL,
+  payload               JSONB NOT NULL,
+  attempt_number        INT NOT NULL,
+  status                TEXT NOT NULL CHECK (status IN ('pending', 'success', 'failed', 'dead_letter')),
+  response_status       INT,
+  response_body         TEXT,
+  error_message         TEXT,
+  attempted_at          TIMESTAMPTZ NOT NULL,
+  next_retry_at         TIMESTAMPTZ
+);
+
+CREATE INDEX webhook_deliveries_tenant_event_idx
+  ON public.webhook_deliveries (tenant_id, event_id);
+
+CREATE INDEX webhook_deliveries_retry_idx
+  ON public.webhook_deliveries (next_retry_at)
+  WHERE status IN ('pending', 'failed');
+```
+
+The ISP can view their webhook deliveries in the ISP admin (the delivery log, filterable by event type, status, date range). The log shows each attempt, its response, and the next retry (if pending).
+
+The delivery log is retained for 90 days (long enough for the ISP to investigate a missed event, short enough to keep the storage reasonable).
+
+### 22.11.7 The Webhook Registration
+
+The webhook registration is done in the ISP admin (Chapter 19 §19.14.6). The ISP provides:
+
+- **URL** — the HTTPS endpoint.
+- **Event types** — the subset of the event types above.
+- **Secret** — the HMAC secret (generated by the platform and shown once; the ISP stores it securely).
+- **Description** — for the ISP's reference (e.g., "CRM integration").
+
+The platform validates the URL (HTTPS only, resolvable, not a private IP — SSRF protection) and sends a test event to confirm the endpoint works before enabling the webhook.
+
+The webhook can be paused (the deliveries stop, the events are not retried — they are dropped) or deleted (the registration is removed; the historical deliveries are retained for audit). The pause is useful during the ISP's own maintenance; the delete is for removing an integration the ISP no longer uses.
+
+---
+
+## 22.12 The OpenAPI Specification
+
+### 22.12.1 The Spec Generation
+
+The OpenAPI spec is generated by FastAPI (the framework's built-in OpenAPI generation). The spec is served at `/v1/openapi.json` and at `/v1/docs` (the Swagger UI) in non-production environments.
+
+The spec is generated from the Pydantic models (the request and response schemas) and the route decorators (the endpoints, their tags, their auth requirements). The spec is always in sync with the code — a drift is impossible (the spec is derived from the code).
+
+The spec includes:
+
+- The endpoints (paths, methods, tags, descriptions, parameters, request bodies, responses).
+- The schemas (the request and response models, with their fields, types, constraints, examples).
+- The security schemes (the JWT, the API key).
+- The error responses (each endpoint's possible error codes, linked to the error schemas).
+- The custom extensions (`x-rate-limit`, `x-filters`, `x-sorts`, `x-cache-control`).
+
+The spec is versioned with the API — the `/v1/openapi.json` is the v1 spec; a future `/v2/openapi.json` would be the v2 spec.
+
+### 22.12.2 The Spec Validation
+
+The CI validates every PR's OpenAPI spec:
+
+- **Schema validity** — the spec is a valid OpenAPI 3.1 document (validated by `openapi-spec-validator`).
+- **Breaking change detection** — the CI compares the new spec to the previous version (using `openapi-diff`) and flags any breaking change (a removed field, a changed type, a removed endpoint). A breaking change requires a version bump (the PR is rejected unless the version is bumped).
+- **Example validity** — every example in the spec is validated against its schema (an example that does not conform to the schema is a bug).
+- **Error completeness** — every endpoint's possible error responses are documented (the CI checks that the endpoint's code can raise each documented error and no undocumented errors).
+
+The CI's spec validation is the mechanism that keeps the API's contract honest — the spec cannot drift from the code, and a breaking change cannot slip through without a version bump.
+
+### 22.12.3 The Client Generation
+
+The frontend applications generate their API clients from the OpenAPI spec:
+
+- The customer portal — a TypeScript client (using `openapi-typescript` and `openapi-fetch`).
+- The ISP admin — the same.
+- The superadmin — the same.
+- The captive portal — a lightweight client (the portal's minimal JavaScript does not use a full client; it uses `fetch` directly, but the types are generated from the spec).
+
+The generated clients are type-safe — the frontend code that calls an endpoint with the wrong parameters or the wrong response shape is a compile-time error. The generated clients are regenerated on every spec change (a CI job produces the new client and the PR includes it).
+
+The ISP's integrators can also generate clients from the spec (using their preferred language's OpenAPI generator). The platform provides a Postman collection and a `curl` quickstart to lower the barrier.
+
+### 22.12.4 The Documentation
+
+The API's documentation is the OpenAPI spec itself (rendered by the Swagger UI or Redoc) plus a developer portal (a static site, generated from the spec, hosted at `developers.nou.ke`).
+
+The developer portal includes:
+
+- The API reference (the spec rendered as readable documentation).
+- The quickstart guide (how to authenticate, how to make the first request).
+- The integration guides (how to set up a webhook, how to use the API key).
+- The changelog (the API's version history, the deprecations).
+- The status page (the API's uptime and incidents).
+
+The developer portal is for the ISP's integrators — the technical staff who build the ISP's own systems on top of the platform. It is not for the subscribers (the subscribers use the web applications, not the API directly).
+
+---
+
+## 22.13 The Observability
+
+### 22.13.1 The Request Logging
+
+Every API request is logged with:
+
+- The request ID (`X-Request-Id`).
+- The method and path.
+- The tenant ID (from the JWT or API key).
+- The user ID (from the JWT or API key).
+- The endpoint's tag (captive, customer, isp, superadmin, public).
+- The HTTP status.
+- The latency (in milliseconds).
+- The request body size.
+- The response body size.
+- The client IP.
+- The user agent.
+
+The log entry is structured (JSON) and shipped to the log aggregation (Chapter 4 §6.1). The request ID is the correlation key — a support engineer with the request ID can find the request, the trace, the related logs, and any errors.
+
+The log entry does not include the request body or the response body (those are too large and may contain PII). The bodies are logged only for errors (with the PII redacted), and only for the 5xx errors (not the 4xx — those are client errors, and the bodies are not needed for debugging).
+
+### 22.13.2 The Metrics
+
+The API exposes the following metrics (per endpoint, per tenant, per status):
+
+- `http_requests_total{method, endpoint, status, tenant_id}` — the count.
+- `http_request_duration_seconds{method, endpoint}` — the latency histogram.
+- `http_request_size_bytes{method, endpoint}` — the request size histogram.
+- `http_response_size_bytes{method, endpoint}` — the response size histogram.
+- `http_requests_in_flight` — the concurrent requests.
+- `http_errors_total{method, endpoint, error_code}` — the errors, by error code.
+
+The metrics are scraped by Prometheus (Chapter 4 §6.2) and visualized in Grafana. The dashboard shows the request rate, the error rate, the latency percentiles (p50, p95, p99), and the top endpoints by volume and by errors.
+
+The per-tenant metrics are aggregated for the platform-wide dashboard (the superadmin's dashboard) and per-tenant for the ISP's own dashboard (a "My API usage" view in the ISP admin, showing the ISP's own request counts and errors).
+
+### 22.13.3 The Tracing
+
+Every API request is traced (Chapter 4 §6.3) with OpenTelemetry. The trace spans:
+
+- The API handler.
+- Each service call (the business logic).
+- Each database query (with the SQL and the duration).
+- Each external call (the payment provider, the SMS provider, the router API).
+- Each event emission.
+
+The trace is accessible via the request ID (the trace's trace ID is the same as the request ID, for correlation). The support engineer can view the trace and see exactly where the request spent its time.
+
+### 22.13.4 The Alerts
+
+The API-specific alerts:
+
+- **Error rate > 1%** (P2) — the API is returning too many errors.
+- **p95 latency > 500ms** (P2) — the API is slow.
+- **p99 latency > 2s** (P3) — the tail latency is high.
+- **Rate limit hit rate > 5%** (P3) — the clients are hitting the rate limits frequently (either the limits are too low or the clients are misbehaving).
+- **Specific endpoint error rate > 10%** (P2) — an endpoint is broken.
+- **External provider error rate > 5%** (P1) — the payment or SMS provider is failing.
+- **Database connection pool exhausted** (P1) — the database is overloaded.
+
+The alerts are routed to the on-call engineer (Chapter 4 §6.4). The thresholds are tuned to catch the problems before they affect the users (the 1% error rate is the threshold; the user impact starts around 3–5%).
+
+---
+
+## 22.14 The Prohibitions
+
+The API is subject to eight prohibitions that ensure its security and its contract.
+
+### 22.14.1 No Unauthenticated Endpoint Except the Explicitly Public
+
+Every endpoint requires authentication (JWT, API key, or MAC cookie/URL token) except the explicitly public ones:
+
+- `GET /v1/captive/config` — the captive portal's tenant config (public, MAC cookie or URL token).
+- `POST /v1/captive/payment/initiate` — the captive portal's payment initiation (public, MAC cookie or URL token).
+- `GET /v1/captive/payment/:txnId/status` — the captive portal's payment status (public, MAC cookie or URL token).
+- `POST /v1/customer/auth/otp/request` — the subscriber's OTP request (public, rate-limited).
+- `POST /v1/customer/auth/otp/verify` — the subscriber's OTP verification (public, rate-limited).
+- `GET /v1/health` — the health check (public, no auth).
+- `GET /v1/openapi.json` — the OpenAPI spec (public, no auth, but only in non-production).
+
+The explicitly public endpoints have additional protections: the rate limits are strict, the request validation is thorough, the sensitive data is not exposed (the tenant config is the public branding; the OTP request does not reveal whether the phone is registered; the health check does not reveal internal state).
+
+The rationale: the API is the platform's attack surface. Every unauthenticated endpoint is a door. The platform's philosophy is to minimize the doors — only the ones that must be public (the captive portal's, the OTP's, the health check) are public.
+
+### 22.14.2 No Endpoint That Returns Another Tenant's Data
+
+Every tenant-scoped endpoint validates the tenant against the authenticated user's tenant (from the JWT or API key). A cross-tenant request returns 404 (not 403 — the 404 does not reveal the existence).
+
+Enforced by: the middleware's tenant validation and the query's tenant scoping.
+
+The rationale: the tenant isolation (Chapter 4 §4.4) is the platform's fundamental security property. The API is where it is enforced for the outside world.
+
+### 22.14.3 No Endpoint That Accepts an Unvalidated tenant_id Parameter
+
+The superadmin's endpoints accept a `tenant_id` parameter, but it is validated against the registry (the tenant must exist, must be in the appropriate status, and the staff member's role must permit the operation). The other endpoints take the tenant from the JWT (not from a parameter) — the client cannot specify a tenant.
+
+The rationale: the client-supplied tenant ID is the classic multi-tenant vulnerability (a client changes the parameter to access another tenant). The API's design avoids it — the tenant comes from the authentication, not from the request.
+
+### 22.14.4 No Endpoint That Bypasses the Business Logic
+
+Every endpoint calls the service layer (the business logic), which calls the state machines, the ledgers, the adapters. No endpoint writes to the database directly. No endpoint bypasses the state machines.
+
+Enforced by: the code review (any endpoint that imports the database session factory instead of the service layer is rejected) and the architecture tests (the API's imports are checked in CI — the API package cannot import the database layer's internals).
+
+The rationale: the business logic is where the platform's correctness lives. An endpoint that bypasses it produces a state that the state machines do not expect, which is a bug waiting to manifest.
+
+### 22.14.5 No Endpoint That Leaks Sensitive Data in an Error
+
+The error responses never include internal identifiers, stack traces, sensitive data, or another tenant's data. The error's `request_id` is the client's view into the server's logs.
+
+Enforced by: the error-handling middleware (all exceptions are caught and sanitized).
+
+The rationale: the error messages are a common leak vector. A stack trace in a production error reveals the server's internals; a database error reveals the schema; a cross-tenant error reveals another tenant's data. The sanitization prevents all three.
+
+### 22.14.6 No Endpoint That Accepts an Unbounded Request
+
+Every endpoint that accepts a body has a body size limit (default 1 MB, specific limits for the file upload endpoints). Every list endpoint is paginated (no "get all" without a limit). Every filter has a bounded cardinality (no "in" filter with 10,000 values).
+
+Enforced by: the middleware's body size check, the endpoints' pagination requirements, the filters' validation.
+
+The rationale: the unbounded requests are a DoS vector. A client that sends a 100 MB body, or requests 1 million rows, or filters on 10,000 values, overloads the server. The bounds prevent this.
+
+### 22.14.7 No Endpoint That Is Not Idempotent for the Critical Operations
+
+The critical operations (payment initiation, voucher creation, subscription renewal, refund creation) have server-side idempotency (the initiation key, the idempotency key). The endpoint's contract guarantees that a retry does not create a duplicate.
+
+Enforced by: the service layer's idempotency implementation (the database's unique constraints and the Redis-based deduplication).
+
+The rationale: the network failures are inevitable. A client that retries a payment initiation must not create two payments. The idempotency is the guarantee that makes the retries safe.
+
+### 22.14.8 No Endpoint That Is Not Documented in the OpenAPI Spec
+
+Every endpoint is in the spec. There is no hidden endpoint, no internal endpoint, no debug endpoint in the production API. If an endpoint exists in the code, it is in the spec (and therefore in the documentation).
+
+Enforced by: the CI's spec-completeness check (the CI fails if any route is not in the spec).
+
+The rationale: the spec is the contract. An undocumented endpoint is a contract violation — the clients do not know about it, the versioning does not cover it, and the security review does not inspect it.
+
+---
+
+## 22.15 The Verification
+
+### 22.15.1 The Contract Tests
+
+Every endpoint has a contract test that verifies:
+
+- **The request shape** — the accepted parameters (path, query, body), their types, their required/optional status.
+- **The response shape** — the success response's fields, types, nullability.
+- **The error responses** — each error code the endpoint can return, with its HTTP status and body shape.
+- **The auth requirement** — the endpoint rejects an unauthenticated request, a wrong-role request, a cross-tenant request.
+- **The idempotency** — a request with an idempotency key can be retried without a duplicate.
+
+The contract tests use the OpenAPI spec as the source of truth (the tests generate their assertions from the spec). A test failure means the code has drifted from the spec — a bug.
+
+### 22.15.2 The Breaking-Change Tests
+
+The CI's `openapi-diff` check (per §22.12.2) runs on every PR. A breaking change without a version bump fails the check. The specific breaking changes it detects:
+
+- Removed endpoints.
+- Removed fields.
+- Changed types.
+- Changed requiredness (optional → required).
+- Changed enums (removed values).
+- Changed error codes.
+- Changed auth requirements.
+
+The check is the mechanism that keeps the API's versioning honest.
+
+### 22.15.3 The Load Tests
+
+The load tests verify the API's performance under the target concurrency:
+
+- **1,000 concurrent requests** — the API responds within the latency targets (p50 < 100ms, p95 < 300ms, p99 < 1s).
+- **The rate limiter's behavior** — the rate limits are enforced, the 429 responses are correct, the headers are correct.
+- **The database's behavior** — the connection pool is not exhausted, the queries are within their target times.
+- **The external providers' behavior** — the payment provider and the SMS provider are mocked (the load test does not hit the real providers).
+
+The load tests run nightly and before each major release.
+
+### 22.15.4 The Security Tests
+
+The security tests verify:
+
+- **Cross-tenant isolation** — the attempts to access another tenant's data return 404.
+- **Role bypass** — the attempts to access a wrong-role endpoint return 403.
+- **Auth bypass** — the attempts to access without a credential return 401.
+- **Impersonation scoping** — the impersonation sessions are limited to the target tenant and the session's expiry.
+- **Rate limit enforcement** — the rate limits are enforced (a test that sends 200 requests to the 100/min bucket gets 100 successes and 100 429s).
+- **Idempotency** — the duplicate idempotency keys return the same response (not a duplicate resource).
+- **Error sanitization** — the 500 responses do not include stack traces or internal identifiers.
+
+### 22.15.5 The Webhook Tests
+
+The webhook contract has dedicated tests:
+
+- **The signature** — the HMAC is correct, and a tampered payload is rejected.
+- **The retry** — a failed delivery is retried per the policy, and the retries stop after 10 attempts.
+- **The idempotency** — the same event ID is sent on each retry.
+- **The ordering** — the events for an endpoint are delivered in order.
+- **The dead-letter** — the deliveries that exhaust the retries are moved to dead-letter and the ISP is notified.
+
+### 22.15.6 The Spec Tests
+
+The OpenAPI spec has dedicated tests:
+
+- **Validity** — the spec is valid OpenAPI 3.1.
+- **Completeness** — every route is in the spec; every spec endpoint is in the code.
+- **Examples** — every example conforms to its schema.
+- **Errors** — every endpoint's error responses are documented.
+- **Extensions** — the `x-rate-limit`, `x-filters`, `x-sorts`, `x-cache-control` extensions are present and valid.
+
+### 22.15.7 The Versioning Tests
+
+The versioning policy has tests:
+
+- **Deprecation headers** — a deprecated version's responses include the `Deprecation` and `Sunset` headers.
+- **Sunset behavior** — a sunset version's responses return 410.
+- **Migration** — the migration guide's instructions are correct (a test that follows the guide migrates a client from v1 to v2 successfully).
+
+---
+
+## 22.16 Handoff to Chapter 23
+
+The API contracts are now fully specified. The four audiences (captive portal, customer portal, ISP admin, superadmin) plus the API key audience are defined, with their authentication schemes, authorization models, and rate limits. The versioning policy (URL versioning, breaking-change detection, deprecation) is documented. The request/response conventions (JSON, snake_case, UTC timestamps, KES minor units, opaque IDs, headers) are stated. The error taxonomy (HTTP status codes, RFC 7807 format, the platform's error codes, the sanitization) is specified. The rate limiting (the buckets, the token bucket algorithm, the headers, the overrides, the abuse detection) is defined. The idempotency (the header, the server-side guarantees, the limitations) is documented. The pagination, filtering, and sorting are specified. The webhook contract (the event types, the payload, the signature, the retry, the delivery log, the registration) is defined. The OpenAPI specification (the generation, the validation, the client generation, the documentation) is described. The observability (the request logging, the metrics, the tracing, the alerts) is specified. The prohibitions (eight rules) are stated. The verification (seven test categories) is described.
+
+Chapter 23 begins the security specification — the platform's security architecture, from the tenant isolation (Chapter 4) to the authentication schemes (this chapter) to the audit trails (Chapter 5) to the secrets management (Chapter 4 §5.4). Where the previous chapters described the security mechanisms individually, Chapter 23 consolidates them into the platform's overall security posture, threat model, and compliance controls.
+
+The chapters that follow (Chapter 24 on Phase 0 deliverables, Chapter 25 on the implementation roadmap, Chapter 26 on testing, Chapter 27 on operations, Chapter 28 on legal) complete the rest of the document set. But the API contracts — the platform's only external surface, the contract that the clients depend on, the specification that the CI validates — are complete in this chapter.
+
+---
+
+**End of Chapter 22**
+
+The API contracts are the platform's boundary — the only surface that the outside world sees. Every frontend application, every ISP integration, every partner's system calls the API, and the contract is what the platform promises to deliver.
+
+The chapter specified the API architecture (the four audiences, the two surfaces, the single specification). The versioning policy (URL versioning, breaking-change detection, the 12-month deprecation window). The request/response conventions (JSON, snake_case, UTC timestamps, KES minor units, opaque IDs, the standard headers). The authentication schemes (the four session JWT schemes, the MAC cookie/URL token, the API key). The authorization model (the three layers — authentication, tenant scoping, role/scope). The error taxonomy (the RFC 7807 format, the HTTP status codes, the platform's error codes, the sanitization). The rate limiting (the buckets, the token bucket algorithm, the headers, the overrides, the abuse detection). The idempotency (the `Idempotency-Key` header, the server-side guarantees, the limitations). The pagination, filtering, and sorting (the cursor-based and offset-based patterns, the `filter[]` and `sort` syntax, the field selection). The caching (the `Cache-Control` directives, the CDN caching, the client-side caching). The webhook contract (the event types, the payload format, the HMAC signature, the retry policy, the delivery log, the registration). The OpenAPI specification (the generation, the validation, the client generation, the documentation). The observability (the request logging, the metrics, the tracing, the alerts). The prohibitions (eight rules: no unauthenticated endpoint except explicit, no cross-tenant data, no unvalidated `tenant_id`, no business-logic bypass, no sensitive-data leak, no unbounded request, no non-idempotent critical operations, no undocumented endpoint). The verification (seven test categories: contract tests, breaking-change tests, load tests, security tests, webhook tests, spec tests, versioning tests).
+
+Chapter 23 begins the security specification — the consolidation of the platform's security mechanisms into the overall posture, threat model, and compliance controls.
+

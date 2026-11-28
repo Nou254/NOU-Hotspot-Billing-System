@@ -1,0 +1,56 @@
+[project]
+name = "nou-hotspot-biller"
+version = "0.1.0"
+description = "Multi-tenant ISP billing SaaS — N.O.U. Digital Systems"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["backend"]
+
+# ---------------------------------------------------------------------------
+# Shared lint and format policy. Runtime is Python 3.12, line length 100.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["backend/src", "backend/tests", "backend/scripts"]
+extend-exclude = ["backend/alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # pyflakes
+  "I",    # isort
+  "N",    # pep8-naming
+  "UP",   # pyupgrade
+  "B",    # bugbear
+  "A",    # builtins shadowing
+  "C4",   # comprehensions
+  "DTZ",  # timezone-aware datetimes
+  "T20",  # no print
+  "SIM",  # simplify
+  "RUF",  # ruff-specific
+  "S",    # bandit security
+  "ASYNC",
+]
+ignore = [
+  "S101",   # asserts are allowed in tests
+  "B008",   # FastAPI Depends() in defaults is the framework idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**" = ["S101", "S105", "S106"]
+"backend/scripts/**" = ["T20"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.ruff.lint.isort]
+known-first-party = ["nou"]

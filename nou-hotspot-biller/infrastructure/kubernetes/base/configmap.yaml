@@ -1,0 +1,70 @@
+# Non-secret runtime configuration shared by the API, the six queue workers and
+# beat. Anything that authenticates (database password, Daraja keys, HMAC and
+# field-encryption keys) lives in the Secret, never here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nou-billing-config
+  labels:
+    app.kubernetes.io/name: nou-billing
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: config
+data:
+  ENVIRONMENT: production
+  DEBUG: "false"
+  LOG_LEVEL: INFO
+  SERVICE_NAME: nou-billing-api
+  API_HOST: 0.0.0.0
+  API_PORT: "8000"
+  API_BASE_URL: https://api.nou.ke
+  API_PUBLIC_URL: https://www.nou.ke
+  PLATFORM_DOMAIN: nou.ke
+  COOKIE_DOMAIN: .nou.ke
+  COOKIE_SECURE: "true"
+  ALLOWED_ORIGINS: '["https://www.nou.ke","https://portal.nou.ke","https://my.nou.ke","https://admin.nou.ke","https://console.nou.ke"]'
+  DATABASE_POOL_SIZE: "10"
+  DATABASE_MAX_OVERFLOW: "5"
+  DATABASE_STATEMENT_TIMEOUT_MS: "5000"
+  TENANT_SCHEMA_PREFIX: tenant_
+  NOU_TENANT_ROLE: nou_tenant
+  NOU_PLATFORM_ROLE: nou_platform
+  CELERY_BROKER_URL: redis://redis:6379/4
+  CELERY_RESULT_BACKEND: redis://redis:6379/5
+  CELERY_TASK_ALWAYS_EAGER: "false"
+  BILLING_TIMEZONE: Africa/Nairobi
+  ENFORCEMENT_DAY_BLOCK: "31"
+  ENFORCEMENT_DAY_SUSPEND: "60"
+  SECRETS_BACKEND: kms
+  PAYMENT_ADAPTER: daraja
+  NOTIFICATION_ADAPTER: africastalking
+  DARAJA_BASE_URL: https://api.safaricom.co.ke
+  DARAJA_CALLBACK_URL: https://api.nou.ke/v1/webhooks/payments/callback
+  PAYMENT_CALLBACK_TOLERANCE_SECONDS: "300"
+  PAYMENT_INITIATION_WINDOW_SECONDS: "120"
+  PAYMENT_VERIFICATION_TIMEOUT_SECONDS: "900"
+  SMS_DELIVERY_UNKNOWN_TIMEOUT_HOURS: "24"
+  OTP_EXPIRY_SECONDS: "300"
+  OTP_MAX_ATTEMPTS: "5"
+  OTP_REQUEST_COOLDOWN_SECONDS: "60"
+  OTP_DAILY_CAP: "10"
+  MFA_ISSUER: NOU Digital Systems
+  JWT_ALGORITHM: RS256
+  JWT_ISSUER: https://api.nou.ke
+  JWT_AUDIENCE: nou-billing
+  JWT_STAFF_TTL_SECONDS: "3600"
+  JWT_SUBSCRIBER_TTL_SECONDS: "86400"
+  JWT_REFRESH_TTL_SECONDS: "2592000"
+  STAFF_SESSION_TTL_SECONDS: "3600"
+  SUBSCRIBER_SESSION_TTL_SECONDS: "86400"
+  IMPERSONATION_TTL_SECONDS: "900"
+  RATE_LIMIT_ENABLED: "true"
+  AGENT_SYNC_INTERVAL_SECONDS: "30"
+  WIREGUARD_SUBNET: 10.66.0.0/16
+  WIREGUARD_PORT: "51820"
+  S3_REGION: af-south-1
+  S3_BUCKET_PREFIX: nou-billing
+  S3_FORCE_PATH_STYLE: "false"
+  SIGNED_URL_TTL_SECONDS: "900"
+  NEXT_PUBLIC_API_URL: https://api.nou.ke
+  NEXT_PUBLIC_ENVIRONMENT: production
+  NEXT_TELEMETRY_DISABLED: "1"

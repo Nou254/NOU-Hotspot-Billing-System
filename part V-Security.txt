@@ -1,0 +1,564 @@
+# Chapter 23 — Security, Audit, and Privacy
+
+## 23.0 Why Security Is Its Own Chapter
+
+Every previous chapter has defined security mechanisms in their local context. Chapter 4 defined the tenant isolation and the database roles. Chapter 9 defined the payment security and the PCI-DSS posture. Chapter 11 defined the router enrollment security and the credential management. Chapter 18 defined the OTP policy and the SIM-swap mitigations. Chapter 19 and Chapter 20 defined the RBAC matrices. Chapter 22 defined the API authentication and the rate limiting. Chapter 5 defined the audit trails.
+
+This chapter consolidates those mechanisms into a single security posture. It is not a restatement — each mechanism remains as defined in its chapter, with the specific details those chapters specified. It is the cross-cutting view: what the platform's adversaries are trying to achieve, how the mechanisms defend against them, what the security guarantees are, and what happens when something goes wrong.
+
+The consolidation matters because security is a system property, not a set of features. A platform with a strong tenant isolation mechanism but a weak authentication scheme is not secure — the isolation is bypassed by authenticating as a different tenant's user. A platform with strong encryption but a missing audit trail is not secure — the encryption protects the data at rest, but an insider who accesses it through the application leaves no evidence. The mechanisms only protect against the threats they were designed for, and the consolidated view is what shows whether the mechanisms together cover the threat model.
+
+The chapter's central claim is: **security is a property of the entire system, and the platform's security posture is the sum of the specific guarantees each mechanism provides, bounded by the specific weaknesses each mechanism has.** The chapter states both — the guarantees and the weaknesses — because a security posture that claims only the former is a security posture that hides its risks, and hidden risks are unmanaged risks.
+
+The chapter is organized around the threat model, not around the mechanisms. It begins with the security principles that guide every mechanism. Then the threat model — the adversaries, the attack surfaces, the specific threats. Then each mechanism in turn, restated briefly and linked to the chapter where it is specified, with its specific guarantees and its specific weaknesses. Then the compliance posture — the Kenya DPA, the CBK regulatory question, the PCI-DSS scope. Then the incident response — the detection, the response, the disclosure. Then the verification — the testing, the audits, the continuous monitoring. Then the prohibitions. Then the handoff.
+
+---
+
+## 23.1 The Security Principles
+
+The platform's security is built on six principles. Each principle is a design commitment that shapes the mechanisms.
+
+**Principle 1 — Defense in depth.** No single mechanism is the only defense. The tenant isolation has four independent layers (Chapter 4 §4.4). The authentication has three layers (the credential, the session validity, the MFA). The payment verification has three layers (the callback, the status query, the settlement report). The defense is designed so that a breach of any one layer does not breach the platform — the attacker must defeat every layer.
+
+**Principle 2 — Least privilege.** Every component, every role, every credential has the minimum permissions needed for its function. The tenant sessions have no permissions on other tenants' schemas (Chapter 4 §4.4.2). The router API user has no permissions beyond the API-based configuration (Chapter 11 §11.6.2). The N.O.U. Operations Engineer has no permissions on the billing endpoints (Chapter 20 §20.2.2). The API keys cannot have the admin scopes (Chapter 22 §22.4.6). The privilege is minimized at every level.
+
+**Principle 3 — Fail secure.** Every failure mode defaults to the secure state. A failed authentication returns 401 (not 200 with no data). A failed tenant lookup returns 404 (not the data from another tenant). A failed tenant enforcement check blocks the action (not permits it). A failed encryption returns an error (not the plaintext). The failure modes are designed so that the errors are safe.
+
+**Principle 4 — Audit everything that matters.** Every action that affects data is audited (Chapter 5 §5.7, Chapter 19 §19.2.4, Chapter 20 §20.16). Every access to sensitive data is audited (Chapter 20 §20.16.3). Every impersonation is audited (Chapter 20 §20.2.5). The audit trail is append-only and immutable. The audit is not for compliance theater — it is for investigation, for accountability, and for dispute resolution.
+
+**Principle 5 — No custody of other people's money.** The platform does not hold, pool, or distribute subscriber funds (Chapter 6 §6.6). The financial separation is structural, not policy (Chapter 6 §6.4). The non-custody posture is the platform's most consequential security decision — it eliminates an entire class of attacks (a compromised platform cannot steal the subscribers' money, because the money is not there to steal).
+
+**Principle 6 — Verify, don't trust.** No callback, no credential, no token, no sender is trusted without verification. The payment callbacks are verified against the provider's records (Chapter 9 §9.8). The JWTs are verified against the platform's signing key (Chapter 22 §22.4). The webhook payloads are verified against the HMAC signature (Chapter 22 §22.11.3). The router enrollment is verified against the serial number and the WireGuard public key (Chapter 11 §11.6.1). The trust is earned by verification, not assumed by the source.
+
+These six principles are the platform's security philosophy. Every specific mechanism is an implementation of one or more of them.
+
+---
+
+## 23.2 The Threat Model
+
+### 23.2.1 The Adversaries
+
+The platform's threat model considers five adversaries, each with different capabilities and different goals.
+
+**The Malicious Subscriber** — a subscriber who attempts to obtain service without paying, to escalate their privileges, to access another subscriber's data, or to abuse the platform's resources. Their capabilities: they have a phone, they can interact with the captive portal and the customer portal, they can make payments (or attempt to), they can share credentials and vouchers with others. Their goal: free or extended service, or another subscriber's data.
+
+**The Malicious ISP Staff Member** — an employee of an ISP who attempts to access another tenant's data, to escalate their privileges within their tenant, to manipulate the subscriber payments, or to abuse the platform's features. Their capabilities: they have a valid staff session, they have legitimate access to their tenant's data, they may have partial permissions (support, technician, accountant). Their goal: personal gain, competitor intelligence, or sabotage.
+
+**The Compromised Account Holder** — any actor (subscriber, ISP staff, N.O.U. staff) whose credentials have been compromised by phishing, SIM-swap, or device theft. Their capabilities: whatever the legitimate account holder had. Their goal: whatever the attacker wants — data exfiltration, financial theft, service disruption.
+
+**The External Attacker** — an unauthorized actor on the internet who attempts to breach the platform's infrastructure, to exploit its APIs, to access its data, or to disrupt its services. Their capabilities: network access, exploitation of vulnerabilities, credential stuffing, DDoS. Their goal: data theft, financial gain, notoriety, or disruption.
+
+**The Malicious Insider at N.O.U.** — an N.O.U. staff member who abuses their access to tenants' data. Their capabilities: whatever their role permits (the Platform Administrator has the broadest access). Their goal: personal gain, selling data, or sabotage.
+
+The threat model addresses all five. Each adversary's threats are mapped to the platform's defenses, and each defense's limitations are stated.
+
+### 23.2.2 The Attack Surfaces
+
+The platform's attack surfaces are the places where an adversary can interact with the platform:
+
+**The Web Applications** — the captive portal, the customer portal, the ISP admin, the superadmin. The attacks: XSS, CSRF, clickjacking, session hijacking, authentication bypass, injection.
+
+**The API** — the public API endpoints. The attacks: injection, broken authentication, broken authorization, mass assignment, rate limit bypass, idempotency bypass.
+
+**The Router Integration** — the enrollment tokens, the WireGuard tunnel, the agent protocol. The attacks: token forgery, tunnel hijacking, command injection, agent impersonation.
+
+**The Payment Integration** — the callbacks, the provider API calls. The attacks: callback forgery, replay, amount manipulation, destination manipulation.
+
+**The Notification Integration** — the SMS provider, the email provider. The attacks: SMS bombing, OTP interception, email spoofing.
+
+**The Database** — the PostgreSQL cluster. The attacks: SQL injection, credential theft, connection hijacking, replication hijacking.
+
+**The Infrastructure** — the servers, the containers, the load balancers, the CDN, the DNS. The attacks: vulnerability exploitation, misconfiguration, DDoS, DNS hijacking, certificate theft.
+
+**The People** — the N.O.U. staff, the ISP staff, the subscribers. The attacks: phishing, social engineering, SIM-swap, insider threat.
+
+Each surface has specific defenses. The defenses are documented in the chapters where the surface is defined, and summarized in the sections that follow.
+
+### 23.2.3 The Threats and Their Defenses
+
+The following table maps the highest-priority threats to their defenses and the limitations of those defenses.
+
+| Threat | Defense | Limitation |
+|---|---|---|
+| **Cross-tenant data access** | Four-layer tenant isolation (Chapter 4 §4.4), the API's tenant validation (Chapter 22 §22.5), the audit of cross-tenant access attempts (Chapter 20 §20.16) | A bug in the session factory that bypasses the schema scoping could defeat the isolation. Mitigated by the isolation tests (Chapter 4 §4.10.1) and the pen testing. |
+| **Payment callback forgery** | Callback signature verification (Chapter 9 §9.7.2), the status query verification (Chapter 9 §9.8), the settlement report reconciliation (Chapter 10) | A compromised provider's signing key could allow forged callbacks. Mitigated by the settlement report reconciliation (the forged payment would not settle) and the provider's own security requirements. |
+| **Duplicate payment / double charge** | The initiation idempotency key (Chapter 9 §9.6.3), the callback idempotency (Chapter 9 §9.7.4), the server-side deduplication (Chapter 22 §22.8.3) | A client that fails to send the idempotency key and retries after 60 seconds could trigger a second initiation. Mitigated by the 60-second window and the client's own deduplication. |
+| **Router impersonation** | The token binding to the serial number (Chapter 11 §11.6.1), the WireGuard public key verification (Chapter 11 §11.5), the TLS certificate validation (Chapter 11 §11.3.2) | A router with a compromised WireGuard private key could be impersonated. Mitigated by the credential rotation (Chapter 11 §11.6.5) and the anomaly detection. |
+| **OTP interception / SIM-swap** | The OTP expiry, attempt limits, rate limiting (Chapter 18 §18.2.3), the re-authentication for sensitive actions (Chapter 18 §18.2.5), the SIM-swap reporting (Chapter 18 §18.2.5) | A determined attacker who compromises the mobile operator could still receive the OTP. Mitigated by the limited value of the account (no card details, no fund movement) and the subscriber's ability to report and recover. |
+| **Session hijacking** | The HTTP-only cookies, the `Secure` and `SameSite` flags (Chapter 22 §22.4.2), the JWT expiry (8 hours staff, 24 hours subscriber), the refresh token rotation (Chapter 22 §22.4.3), the session revocation | A compromised device could expose the session cookie. Mitigated by the "log out all devices" action and the device binding. |
+| **SQL injection** | The parameterized queries (the ORM, the explicit parameters), the database user permission limits (Chapter 4 §4.4.2), the WAF | A bug in a raw SQL query could introduce an injection. Mitigated by the code review (raw SQL is flagged) and the pen testing. |
+| **Phishing / social engineering** | The anti-phishing messages in the customer portal (Chapter 18 §18.2.5), the "N.O.U. never asks for your OTP" warnings, the staff MFA (Chapter 22 §22.4.2) | A convincing phishing attack could still steal credentials. Mitigated by the MFA (the attacker would need the second factor) and the anomaly detection. |
+| **Insider data theft** | The role-based access (Chapter 19 §19.2, Chapter 20 §20.2), the audit of every data access (Chapter 20 §20.16), the impersonation constraints (Chapter 20 §20.5.5), the "no un-audited access" rule | An N.O.U. staff member with legitimate access could still exfiltrate data. Mitigated by the audit trail (the theft is visible after the fact) and the legal agreements (the staff sign NDAs). |
+| **DDoS / resource exhaustion** | The rate limits (Chapter 22 §22.7), the CDN / WAF (Chapter 4 §5.3), the connection pools, the queue backpressure | A large-scale DDoS could overwhelm the platform. Mitigated by the provider-level DDoS protection (Cloudflare, AWS Shield) and the autoscaling. |
+| **Dependency vulnerability** | The dependency scanning (Snyk, Dependabot), the regular updates, the security advisories monitoring | A zero-day vulnerability in a dependency could be exploited before the patch. Mitigated by the principle of least privilege (the vulnerability's blast radius is limited by the component's permissions). |
+| **Data breach (database)** | The encryption at rest (AES-256), the network isolation, the access controls, the audit logs | A compromised database credential could expose the data. Mitigated by the credential rotation (Chapter 4 §5.4) and the anomaly detection. |
+
+The table is not exhaustive — the full threat model is in the security assessment (Phase 0 deliverable D08, Chapter 24). The table is the summary of the highest-priority threats and the cross-cutting defenses.
+
+### 23.2.4 The Threats the Platform Does Not Defend Against
+
+Two threats the platform does not defend against, stated explicitly because their absence from the defenses is a deliberate choice, not an oversight:
+
+**The compromised mobile operator.** If the subscriber's mobile network operator is compromised (or the operator itself is malicious), the operator can intercept the OTPs, the M-Pesa confirmations, and the SMS notifications. The platform's defenses assume the mobile operator is trustworthy. This is the standard assumption for any SMS-based system, and the platform's limited-value accounts (no card details, no fund movement) are what make the assumption acceptable.
+
+**The compromised subscriber device.** If the subscriber's phone is compromised (malware, a keylogger, a screen recorder), the attacker can see the OTP, the M-Pesa prompt, and the subscriber's actions. The platform's defenses assume the subscriber's device is trustworthy. This is the standard assumption for any consumer application, and the platform's limited-value accounts are what make the assumption acceptable.
+
+Both threats are the subscriber's responsibility to mitigate (by keeping their phone and their number secure). The platform's role is to limit the damage if the subscriber fails — which it does by limiting the account's value.
+
+---
+
+## 23.3 Tenant Isolation (Consolidated)
+
+### 23.3.1 The Guarantee
+
+The tenant isolation guarantees that **no tenant can access another tenant's data**, at any layer, through any interface.
+
+The guarantee is specified in Chapter 4 §4.4 (the four layers) and enforced by:
+
+- **The database schema boundary** — each tenant has a distinct schema, and the search_path is set per transaction.
+- **The database user permissions** — the `nou_app_tenant` role has no permissions on other tenants' schemas.
+- **The application session factory** — the session factory requires a tenant context and sets the search_path and role on the connection.
+- **The request authentication and authorization** — the JWT's `tenant_id` claim is validated against the request's tenant.
+
+### 23.3.2 The Verification
+
+The isolation is verified by:
+
+- **The automated isolation test suite** — two tenants, cross-tenant access attempts, every layer's rejection.
+- **The nightly schema verification** — the FK constraints, the views, the functions are checked for cross-tenant references.
+- **The external penetration test** — an annual engagement that attempts to breach isolation.
+- **The runtime monitoring** — the permission-denied errors, the search_path anomalies, the anomalous query patterns are alerted.
+
+### 23.3.3 The Known Limitations
+
+- **The superadmin's cross-tenant access** is a deliberate exception (N.O.U. staff can see all tenants, for support and compliance). The access is audited (Chapter 20 §20.16.3) and role-restricted (Chapter 20 §20.2.2). The limitation: a compromised superadmin account has cross-tenant access. Mitigated by the MFA, the impersonation constraints, and the audit trail.
+- **The migration runner** has cross-schema access (it applies migrations to every tenant schema). The limitation: a compromised migration could modify all tenants' schemas. Mitigated by the migration review process (Chapter 21 §21.11) and the fact that migrations are code changes (reviewed by multiple engineers).
+- **The reporting queries** may span tenant schemas (the superadmin's revenue reports). The limitation: a bug in the reporting query could expose cross-tenant data. Mitigated by the query review and the fact that the reporting endpoints return aggregated data, not raw tenant records.
+
+---
+
+## 23.4 Identity and Access Management
+
+### 23.4.1 The Identities
+
+The platform has five identity types:
+
+**The Subscriber** — identified by their phone number. The phone is the identity; the OTP verifies the possession. The subscriber's other data (name, email) is supplementary. The subscriber's identity is created on first purchase (the phone is captured at checkout) and persists across subscriptions.
+
+**The ISP Staff Member** — identified by their email. The email is the identity; the password plus MFA verifies the possession. The ISP's Administrator creates the staff accounts (Chapter 19 §19.13.2); the staff member sets their own password via the invitation link.
+
+**The N.O.U. Staff Member** — identified by their email. The email is the identity; the password plus MFA verifies the possession. The N.O.U. staff accounts are created by the Platform Administrators (a separate, controlled provisioning process, not self-service).
+
+**The Router** — identified by its serial number and its WireGuard public key. The serial number is the hardware identity; the WireGuard key is the cryptographic identity. Both are verified at enrollment (Chapter 11 §11.6.1).
+
+**The API Key** — identified by its hash. The key is generated by the ISP's Administrator (Chapter 19 §19.14.6); the key's hash is stored; the key itself is shown once and never again.
+
+### 23.4.2 The Identity Proofing
+
+Each identity type has a proofing process — a process by which the platform verifies that the identity is genuine, not just claimed.
+
+**The Subscriber** — the OTP proves possession of the phone. The proofing is minimal (the subscriber is a consumer, and the platform's limited-value account is what makes the minimal proofing acceptable). The subscriber's identity is not verified against any government database (no KYC).
+
+**The ISP Staff Member** — the email verification (the invitation link) proves possession of the email. The MFA (if enabled) proves possession of the second factor. The staff member's identity is not verified against any government database (the ISP's own hiring process is the identity proofing, and the ISP is the platform's customer).
+
+**The N.O.U. Staff Member** — the email and MFA prove possession. The staff member's identity is verified by N.O.U.'s HR process (an employment check, a background check for sensitive roles). The platform does not verify the identity beyond the credentials.
+
+**The Router** — the serial number (from the hardware) and the WireGuard key (generated at enrollment) prove the router's identity. The proofing is cryptographic (the router cannot claim to be a serial number it does not have, because the serial number is baked into the hardware).
+
+**The API Key** — the key's hash proves possession of the key. The key's creation is authorized by the ISP's Administrator (the proofing is the Administrator's authority).
+
+### 23.4.3 The Access Control
+
+The platform's access control is the RBAC model, specified in Chapter 19 §19.2 (ISP staff roles) and Chapter 20 §20.2 (N.O.U. staff roles), plus the API key scopes (Chapter 22 §22.4.6) and the subscriber's own-account scope (Chapter 18 §18.16.6).
+
+The access control's guarantees:
+
+- **Every action is authorized** against a role, a scope, and a tenant. There is no action that bypasses the authorization.
+- **The authorization is enforced at the API** (not just the frontend). The frontend's role-based hiding is cosmetic; the API's role check is the enforcement.
+- **The authorization is audited** for every sensitive action (the audit log records the actor, the action, the entity, the before/after).
+
+The access control's limitations:
+
+- **The role definitions are coarse.** The Support role can view all subscribers, not just the ones they are assigned to. The limitation: a Support staff member can see a subscriber's payment history even if they only need to reset a password. Mitigated by the role's audit (the access is logged) and the ISP's own supervision of their staff.
+- **The API key scopes are coarse.** The `subscribers:read` scope grants read access to all subscribers, not just the ones the integration needs. The limitation: an integration with a stolen API key can read all subscribers. Mitigated by the API key rotation, the API key's usage monitoring, and the fact that the ISP creates the keys (they know which integrations have which keys).
+
+---
+
+## 23.5 Authentication Security
+
+### 23.5.1 The Session Security
+
+The session authentication (the JWTs) has the following security properties:
+
+- **Signed tokens** — the JWT is RS256-signed; a tampered token is rejected.
+- **HTTP-only cookies** — the JWT is stored in an HTTP-only cookie; a JavaScript injection cannot read it.
+- **Secure and SameSite flags** — the cookie is HTTPS-only and SameSite=Lax; the CSRF attacks are mitigated.
+- **Short expiry** — 8 hours for staff, 24 hours for subscribers; a stolen token has limited value.
+- **Refresh rotation** — the refresh token is rotated on each refresh; a replay is detected and invalidates the session.
+- **Session revocation** — the logout and "log out all devices" invalidate the sessions; the revocation is checked on every request.
+
+The session security's limitations:
+
+- **The token is valid until it expires or is revoked.** A stolen token can be used until the user notices and revokes it. Mitigated by the short expiry (8 hours for staff) and the "log out all devices" action.
+- **The token is stored in the browser.** A compromised browser (malware, a malicious extension) can use the token, even if it cannot read the HTTP-only cookie. Mitigated by the short expiry and the anomaly detection (an unusual IP or user agent is flagged).
+
+### 23.5.2 The OTP Security
+
+The OTP authentication (the subscriber's) has the following security properties (Chapter 18 §18.2.3):
+
+- **Expiry** — 5 minutes.
+- **Attempt limit** — 3 attempts per OTP.
+- **Rate limit** — 1 request per 60 seconds per phone.
+- **Daily cap** — 10 requests per phone per 24 hours.
+- **Re-authentication** — the sensitive actions require a fresh OTP.
+- **SIM-swap reporting** — the subscriber can report a lost phone; the account is locked for re-verification.
+
+The OTP security's limitations:
+
+- **The OTP is delivered via SMS** — the SMS channel is vulnerable to SIM-swap and interception. Mitigated by the limited-value account, the re-authentication for sensitive actions, and the SIM-swap reporting.
+- **The OTP is 6 digits** — a 6-digit code has 1 million possible values, and the 3-attempt limit means a brute-force attack succeeds in 1 in ~333,000 attempts. Mitigated by the rate limit (an attacker cannot make 333,000 attempts within the 5-minute expiry).
+
+### 23.5.3 The MFA Security
+
+The staff MFA (TOTP) has the following security properties:
+
+- **Required for the N.O.U. staff** — every superadmin session requires MFA (Chapter 22 §22.4.2).
+- **Optional for the ISP staff** — the ISP can enable it; the sensitive actions require it if enabled.
+- **The TOTP standard** — the standard time-based one-time password (RFC 6238), supported by every authenticator app.
+- **Backup codes** — the staff member receives backup codes (single-use) in case they lose their authenticator.
+
+The MFA security's limitations:
+
+- **The MFA is only as strong as the second factor.** A compromised authenticator app (malware, a stolen phone) defeats the MFA. Mitigated by the backup codes (the legitimate user can recover) and the anomaly detection (an unusual location is flagged).
+- **The MFA is optional for ISP staff.** An ISP that does not enable it has only password security. The limitation: the ISP's choice, not the platform's. Mitigated by the platform's recommendation (the ISP's onboarding encourages MFA) and the platform's own MFA (which protects the platform's data even if the ISP's account is compromised).
+
+### 23.5.4 The API Key Security
+
+The API key has the following security properties (Chapter 22 §22.4.6):
+
+- **The key is hashed** — the platform stores only the hash, never the key itself. A database breach does not expose the keys.
+- **The key is scoped** — each key has specific scopes; it cannot exceed them.
+- **The key is tenant-bound** — the key can only access its tenant's data.
+- **The key is revocable** — the ISP can revoke a key at any time; the revocation takes effect immediately.
+- **The key is rate-limited** — the per-key rate limit prevents abuse.
+
+The API key security's limitations:
+
+- **The key is a bearer token.** Anyone who has the key has the access. Mitigated by the key's scopes (limited), the key's rotation (the ISP should rotate keys periodically), and the usage monitoring (an unusual pattern is flagged).
+- **The key is created by the ISP.** The ISP's Administrator can create a key with any scopes they have. The limitation: the ISP's own security is the ISP's responsibility. Mitigated by the scopes (the key cannot exceed the ISP's own permissions) and the audit (the key's creation is logged).
+
+---
+
+## 23.6 Authorization Security
+
+The authorization model is specified in Chapter 22 §22.5 (the three layers) and Chapter 19 §19.2.2 / Chapter 20 §20.2.2 (the role matrices). Its security properties:
+
+- **The tenant scoping is enforced at the API** — every tenant-scoped request validates the JWT's `tenant_id` against the request's tenant.
+- **The role check is enforced at the API** — every endpoint declares its required role; a wrong-role request returns 403.
+- **The resource ownership is enforced at the query** — the queries filter by the authenticated user's tenant (and subscriber), so a resource in another tenant/subscriber is not found (404).
+
+The authorization's limitations:
+
+- **The role matrices are complex.** The ISP admin has five roles, the superadmin has four. The complexity is a source of bugs (a role with the wrong permission). Mitigated by the matrix's tests (Chapter 19 §19.20.4, Chapter 20 §20.21.4) and the audit (a role's actions are logged).
+- **The resource ownership is enforced per-query.** A developer who writes a query without the tenant filter could expose another tenant's data. Mitigated by the session factory (which sets the search_path, so the query cannot reach another tenant's tables even if the filter is missing) and the isolation tests.
+
+---
+
+## 23.7 Router and Network Security
+
+The router security is specified in Chapter 11 (the enrollment, the agent, the tunnel, the credentials). Its security properties:
+
+- **The enrollment is token-bound** — the token is single-use, short-lived, and bound to the specific router (the serial number).
+- **The tunnel is mutual** — the WireGuard keys authenticate both the router and the platform.
+- **The API is restricted** — the API user has minimal permissions, and the API is only reachable through the tunnel.
+- **The credentials are encrypted** — the API user's password and the WireGuard key are stored encrypted in the secrets manager.
+- **The scripts are integrity-checked** — the enrollment script is served over TLS with certificate validation.
+
+The router security's limitations:
+
+- **The router is the ISP's hardware.** A physically compromised router (someone with access to the router's console) can extract the credentials and impersonate the router. Mitigated by the credential rotation (the compromised credentials are invalidated within 90 days) and the anomaly detection (an unusual router behavior is flagged).
+- **The enrollment script is executed as root** (RouterOS runs scripts as admin). A tampered script could do anything on the router. Mitigated by the TLS certificate validation (the tampering requires a compromised CA) and the script's review (the script is a known, audited code path).
+
+---
+
+## 23.8 Payment Security
+
+The payment security is specified in Chapter 9 (the adapter, the callback, the verification) and Chapter 6 (the non-custody). Its security properties:
+
+- **The non-custody posture** — the platform does not hold subscriber funds; a compromised platform cannot steal them (there is nothing to steal).
+- **The callback verification** — every callback is verified against the provider's records; a forged callback does not activate a subscription.
+- **The idempotency** — duplicate payments are prevented by the idempotency keys (the initiation key, the callback key).
+- **The PCI-DSS SAQ-A posture** — the platform never stores or transmits the card numbers; the card forms submit directly to the provider.
+
+The payment security's limitations:
+
+- **The provider is trusted.** A compromised provider (or a malicious provider) could misreport the payments. Mitigated by the settlement report reconciliation (a discrepancy is detected) and the provider's contractual obligations (the provider is liable for the misreported payments).
+- **The subscriber's phone is trusted.** A compromised phone (the M-Pesa PIN is stolen) could authorize a payment the subscriber did not intend. Mitigated by the limited value of the payments (the subscriber would notice) and the refund process (the ISP can refund).
+
+---
+
+## 23.9 Data Protection
+
+### 23.9.1 The Encryption
+
+The platform's data is encrypted at every layer:
+
+**In transit:** TLS 1.3 minimum for every connection (the API, the database, the Redis, the WireGuard tunnel). The older TLS versions are rejected. The HSTS header is set for the web applications (Chapter 22 §22.3.9).
+
+**At rest:** AES-256 for the database, the object storage, the backups. The encryption keys are managed by the cloud provider's KMS (or the equivalent), rotated quarterly.
+
+**The application-level secrets:** the secrets manager (Chapter 4 §5.4) stores the database passwords, the JWT signing keys, the HMAC keys, the provider credentials, the WireGuard keys. The secrets are encrypted with the KMS key.
+
+**The field-level secrets:** the ISP's Daraja credentials (Chapter 9 §9.4.2) and the router credentials (Chapter 11 §11.6.4) are encrypted with a per-tenant key derived from the tenant's master secret. A database breach that exposes the tenant tables does not expose the credentials (they are encrypted with a key that is not in the database).
+
+### 23.9.2 The Retention
+
+The platform's data retention is specified in Chapter 21 §21.12. The properties:
+
+- **The financial records** (subscriber payments, platform invoices, the fee entries) are retained for 7 years (the Kenyan commercial record requirement).
+- **The audit records** are retained for 2 years (general) or 7 years (sensitive).
+- **The operational records** (sessions, provisioning commands, router health) are retained for 30–365 days.
+- **The PII** is retained only as long as needed for the service and the legal requirements; the subscribers can request deletion after their subscription ends (Chapter 18 §18.8.4).
+
+The retention's limitations:
+
+- **The deletion is not immediate.** The retention job runs weekly, so a record marked for deletion persists until the next job. The limitation: the record is inaccessible to the application (it is marked deleted), but the data is still in the database until the purge.
+- **The backups retain the data.** A backup from before the deletion contains the deleted record. The limitation: the backups are encrypted and access-controlled, and the retention period for the backups is shorter than the production data's retention (the deleted records age out of the backups faster than out of the production database).
+
+### 23.9.3 The Privacy
+
+The platform's privacy posture:
+
+- **The subscriber's PII** is the minimum needed for the service: the phone (the identity), the name (the display), the email (optional, for notifications). No address, no national ID, no financial information beyond what the payment provider sees.
+- **The subscriber's data is used only for the service**: the subscription management, the payments, the provisioning, the notifications. It is not sold, not shared with third parties, not used for profiling.
+- **The subscriber can access their data** (the customer portal's profile and history) and request deletion (after their subscription ends).
+- **The ISP staff's access to the subscriber's data** is limited by the RBAC and audited (Chapter 19 §19.2.4).
+- **The N.O.U. staff's access to the subscriber's data** is limited by the RBAC and audited (Chapter 20 §20.16).
+
+The privacy's limitations:
+
+- **The SMS notifications are sent via a third-party provider.** The provider sees the phone numbers and the message content. The limitation: the provider is contractually bound (a DPA) to use the data only for the delivery, and the message content is minimal (no sensitive PII).
+- **The payment provider sees the payment details.** The provider sees the phone number and the amount. The limitation: the provider is the payment processor (it must see the payment details to process the payment), and it is bound by the PCI-DSS and the DPA.
+
+---
+
+## 23.10 Audit and Accountability
+
+### 23.10.1 The Audit Trails
+
+The platform has four audit trails, each serving a different purpose:
+
+**The state transitions** (`tenant_*.state_transitions`) — the audit trail for the state machines. Every subscription, payment, and provisioning transition is recorded (Chapter 5 §5.1.3). The purpose: the lifecycle reconstruction, the debugging, the customer disputes.
+
+**The ISP staff audit** (`tenant_*.user_audit_log`) — the audit trail for the ISP staff's actions. Every action that modifies data is recorded (Chapter 19 §19.2.4). The purpose: the ISP's internal accountability, the subscriber disputes.
+
+**The N.O.U. audit** (`public.audit_log`) — the audit trail for the N.O.U. staff's actions. Every action that modifies platform data or accesses tenant data is recorded (Chapter 20 §20.16). The purpose: the platform operator's accountability, the ISP's trust, the regulatory compliance.
+
+**The impersonation audit** (`public.impersonation_sessions` + the audit log entries) — the audit trail for the impersonations. Every impersonation session, its duration, and the actions during it are recorded (Chapter 20 §20.2.5). The purpose: the impersonation accountability.
+
+### 23.10.2 The Accountability
+
+The audit trails provide accountability:
+
+- **Every action has an actor** — the staff member (or the system process, or the subscriber). There is no anonymous action.
+- **Every action has a timestamp** — the when.
+- **Every action has a context** — the before/after (for updates), the reason (for the overrides, the voided invoices, the feature flag changes).
+- **Every action is immutable** — the audit records are append-only; the corrections are new records.
+
+The accountability's limitations:
+
+- **The audit log's access is itself audited** (Chapter 20 §20.16.3) — the meta-audit. But the meta-audit's access is not itself audited (the recursion has to stop somewhere). The limitation: a reviewer who accesses the audit log is recorded, but a reviewer who accesses the meta-audit is not. Mitigated by the meta-audit's restricted access (only the Platform Administrators and the Auditors) and the review of the meta-audit by the auditors.
+- **The audit log can be tampered with by a database superuser.** The limitation: the database superuser (the highest-privilege role) could modify the audit records. Mitigated by the fact that the database superuser is not a role any application uses (it is only for the migrations and the operations, and the access is tightly controlled) and the audit records are also shipped to the log aggregation (a separate system with its own access controls).
+
+---
+
+## 23.11 Compliance
+
+### 23.11.1 The Kenya Data Protection Act (2019)
+
+The platform's compliance with the Kenya DPA:
+
+- **The lawful basis** — the processing is based on the contract (the subscriber's agreement with the ISP, the ISP's agreement with N.O.U.) and the legitimate interest (the service delivery, the fraud prevention).
+- **The data minimization** — the platform collects only the minimum PII needed (the phone, the name, the optional email).
+- **The data subject rights** — the subscriber can access their data (the customer portal), correct it (the profile), and request deletion (after the subscription ends).
+- **The data breach notification** — the platform notifies the ODPC within 72 hours of a breach (per the DPA's requirement), and the affected data subjects "without undue delay."
+- **The data protection officer** — N.O.U. must appoint a DPO (a DPA requirement for organizations processing personal data at scale).
+
+The compliance's limitations:
+
+- **The DPA's registration** — N.O.U. must register as a data controller with the ODPC. The registration is in progress (the legal assessment is a Phase 0 deliverable, Chapter 24). The limitation: the processing cannot begin until the registration is complete (a legal requirement, not a technical one).
+- **The data localization** — the DPA does not explicitly require in-country data storage, but the cross-border transfer rules apply. The platform's infrastructure (Chapter 4 §5.2) may be in a non-Kenyan region. The limitation: the DPA's adequacy requirements must be met for the cross-border transfer (a legal assessment).
+
+### 23.11.2 The CBK Regulatory Posture
+
+The Central Bank of Kenya (CBK) regulates the payment services. The platform's activities — initiating payments on behalf of ISPs, processing the callbacks, verifying the payments — may be characterized as "payment initiation services" or "payment processing," which may require a license (Chapter 6 §6.6.3).
+
+The platform's posture:
+
+- **The non-custody** — the platform does not hold subscriber funds. This is the primary mitigation (the custody is the heaviest regulatory burden).
+- **The legal assessment** — the external legal assessment (Phase 0 deliverable 5) is the platform's determination of whether its activities require a license. The assessment is in progress.
+- **The provider's role** — the aggregator is the licensed payment provider (the aggregator holds the payment license, and the platform operates under the aggregator's authorization). The limitation: the platform's use of an aggregator does not automatically exempt the platform from the regulatory obligations (the aggregator's license covers the aggregator's activities, not the platform's).
+
+The compliance's limitations:
+
+- **The CBK's interpretation is evolving.** The regulatory framework for payment initiation is relatively new, and the CBK's interpretation may evolve. The limitation: the platform's compliance may need to evolve with the CBK's interpretation (an ongoing legal monitoring).
+- **The aggregator's license may not cover all the platform's activities.** The platform's activities (the payment initiation for third-party merchants, the reconciliation, the dispute resolution) may exceed the aggregator's license. The limitation: the legal assessment must confirm the coverage, and the platform may need additional licensing or partnerships.
+
+### 23.11.3 The PCI-DSS Scope
+
+The platform's PCI-DSS posture is SAQ-A (Chapter 9 §9.10.5):
+
+- **The card numbers never enter the platform's systems.** The card forms submit directly to the provider (the hosted form or the iframe). The platform receives only the token and the last four digits.
+- **The platform's systems are out of scope** for the PCI-DSS's cardholder data requirements (there is no cardholder data).
+- **The provider's compliance is the provider's responsibility** (the platform's SAQ-A relies on the provider's PCI-DSS compliance).
+
+The compliance's limitations:
+
+- **The SAQ-A is the lowest tier.** It assumes the card data never touches the platform. If a future feature requires the platform to handle the card data (e.g., a direct card integration), the scope changes to a higher tier (SAQ-D, with the full PCI-DSS audit). The limitation: the platform's current architecture deliberately avoids this (the card data is always at the provider).
+
+### 23.11.4 The Tax Filing
+
+The platform's own tax filing (Chapter 8 §8.10.5) is the platform's obligation, not the ISP's. The platform provides the filing exports (the revenue summaries), but the platform does not compute or file tax on the ISP's behalf (Chapter 4 §B.1). The limitation: the platform's revenue is taxable (the platform's own tax filing), and the platform must file it correctly (the legal and accounting obligation).
+
+---
+
+## 23.12 Incident Response
+
+### 23.12.1 The Incident Categories
+
+The platform's incidents are categorized by severity:
+
+**P1 (Critical)** — a data breach, a payment system failure, a complete platform outage, a security exploit in progress. The response: immediate (within 15 minutes), the on-call engineer, the CTO, the legal team (for the breach), the affected customers (per the notification requirements).
+
+**P2 (High)** — a partial outage, a significant performance degradation, a single-tenant issue, a failed deployment with a rollback, a suspected security incident (not confirmed). The response: within 1 hour, the on-call engineer, the affected teams.
+
+**P3 (Medium)** — a degraded feature, a single-tenant issue without data loss, a monitoring alert. The response: within 4 hours, the on-call engineer, the next business day for the non-urgent.
+
+**P4 (Low)** — a minor bug, a cosmetic issue, a monitoring warning. The response: next business day, the regular triage.
+
+### 23.12.2 The Response Process
+
+For each incident (P1 or P2):
+
+**Step 1 — Detect and declare.** The monitoring detects the issue (or a user reports it), and the on-call engineer declares the incident. The declaration creates an incident channel (Slack, PagerDuty), a timeline, and an incident commander.
+
+**Step 2 — Contain.** The first priority is to stop the bleeding — roll back the deployment, disable the feature flag, isolate the affected component, block the attacker. The containment is not the fix; it is the emergency brake.
+
+**Step 3 — Communicate.** The affected parties are notified:
+- The internal team (the incident channel).
+- The affected tenants (via the notification system, the status page, and the direct email for the significant incidents).
+- The regulators (for a data breach, within 72 hours to the ODPC).
+- The public (via the status page, for the outages).
+
+**Step 4 — Investigate.** The root cause is identified — the logs, the traces, the state transitions, the audit trails. The investigation is documented in the incident record.
+
+**Step 5 — Fix.** The fix is deployed (via the normal deployment process, or via the emergency deployment for the P1s). The fix is verified.
+
+**Step 6 — Recover.** The affected data is restored (from the backups, if needed), the affected tenants are re-enabled, the affected subscribers are made whole.
+
+**Step 7 — Post-mortem.** Within 5 business days (for P1) or 10 business days (for P2), a post-mortem is written. The post-mortem is blameless (it focuses on the systems, not the people), it documents the timeline, the root cause, the impact, the fix, and the prevention measures. The post-mortem is shared with the affected tenants (for the P1s and the significant P2s).
+
+### 23.12.3 The Breach Notification
+
+If the incident involves a data breach (unauthorized access to personal data):
+
+- **The ODPC notification** — within 72 hours of the discovery, per the Kenya DPA. The notification includes the nature of the breach, the categories of data, the number of data subjects, the likely consequences, the measures taken.
+- **The data subjects' notification** — "without undue delay" for the high-risk breaches. The notification includes the nature of the breach, the contact point for more information, the measures the subject should take.
+- **The affected ISPs' notification** — immediately (they are the data controllers of their subscribers' data; the platform is the processor). The ISPs then notify their subscribers.
+- **The public disclosure** — via the status page and the N.O.U. website, for the significant breaches (after the affected parties are notified).
+
+The breach notification's limitations:
+
+- **The 72-hour deadline is tight.** The investigation may not be complete within 72 hours, and the initial notification may be incomplete (the DPA allows a phased notification — the initial within 72 hours, the details as they become available). The limitation: the platform must have the incident response process ready (the notification templates, the contact list, the legal team) to meet the deadline.
+
+### 23.12.4 The Post-Incident Actions
+
+After the incident is resolved:
+
+- **The incident record** — the timeline, the root cause, the impact, the fix, the prevention. Retained for 7 years (the compliance record).
+- **The action items** — the prevention measures (a new test, a new monitoring alert, a code change, a process change). Tracked to completion.
+- **The lessons learned** — shared with the team (the blameless post-mortem), incorporated into the platform's practices (the runbooks, the checklists).
+- **The customer communication** — the affected tenants receive the post-mortem (for the P1s and the significant P2s) and the reassurance (what was fixed, what prevents the recurrence).
+
+---
+
+## 23.13 Security Verification
+
+### 23.13.1 The Continuous Testing
+
+The platform's security is verified continuously by:
+
+- **The automated tests** — the isolation tests (Chapter 4 §4.10.1), the authorization tests (Chapter 22 §22.15.4), the idempotency tests, the error sanitization tests. Every commit runs these tests; a failure blocks the merge.
+- **The dependency scanning** — the Snyk and Dependabot scans on every PR; a new vulnerable dependency blocks the merge until it is patched or the risk is accepted.
+- **The secret scanning** — the git-secrets and TruffleHog scans on every commit; a committed secret is blocked and the secret is rotated.
+- **The container scanning** — the base image vulnerabilities are scanned on every build; a critical vulnerability blocks the deployment.
+- **The infrastructure scanning** — the Terraform/Kubernetes misconfigurations are scanned on every change (the `tfsec`, `checkov`, `kube-bench` tools).
+
+### 23.13.2 The Periodic Audits
+
+- **The external penetration test** — annually, by a third-party firm. The scope: the web applications, the API, the router integration, the payment integration. The findings: high and critical are fixed before launch; medium are fixed or accepted with documented risk.
+- **The internal security review** — quarterly, by the engineering team. The scope: the recent changes, the new features, the incident post-mortems. The findings: tracked as action items.
+- **The compliance audit** — annually, by an external auditor. The scope: the Kenya DPA, the PCI-DSS SAQ-A, the financial controls. The findings: the audit report, shared with the investors and the regulators.
+- **The access review** — quarterly, by the security team. The scope: the N.O.U. staff's access, the API keys, the router credentials. The findings: the over-privileged accounts are reduced, the unused credentials are revoked.
+
+### 23.13.3 The Monitoring and Alerting
+
+The platform's security monitoring is specified in Chapter 22 §22.13 (the API-level) and Chapter 4 §6.2 (the infrastructure-level). The security-specific monitoring:
+
+- **The failed authentication attempts** — a spike is alerted (the credential stuffing, the brute force).
+- **The cross-tenant access attempts** — a permission-denied error is alerted (the bug or the attack).
+- **The impersonation events** — a new impersonation is alerted to the security team (the audit, the anomaly detection).
+- **The privilege escalations** — a role change is alerted (the audit, the anomaly detection).
+- **The unusual data access** — a large data export or a bulk read is alerted (the insider threat).
+- **The provider anomalies** — an unusual callback pattern or an unusual status query is alerted (the provider compromise).
+- **The infrastructure anomalies** — an unusual network traffic, a new outbound connection, a new process — are alerted (the intrusion).
+
+The alerts are routed to the on-call engineer (Chapter 4 §6.4) and, for the security-specific ones, to the security team.
+
+---
+
+## 23.14 The Prohibitions
+
+The security posture is enforced by the prohibitions stated throughout the previous chapters. This section consolidates the ten most consequential ones.
+
+**Prohibition 1 — No cross-tenant data access.** No code path, no query, no view, no function may join or read across tenant schemas. Enforced by the four-layer isolation, the session factory, and the isolation tests.
+
+**Prohibition 2 — No storage of raw card data.** No card number, CVV, or full expiry date is ever stored or transmitted by the platform. Enforced by the hosted card forms and the PCI-DSS scope.
+
+**Prohibition 3 — No custody of subscriber funds.** No wallet, no balance, no pooled account, no fund movement. Enforced by the non-custody architecture and the financial separation.
+
+**Prohibition 4 — No unverified callback activation.** A callback never activates a subscription; only provider evidence does. Enforced by the verification gate.
+
+**Prohibition 5 — No immutable record mutation.** Locked package versions, locked plan versions, issued invoices, closed periods, audit records, and state transitions are never edited. Enforced by the database triggers and the append-only design.
+
+**Prohibition 6 — No unauthenticated access to sensitive endpoints.** Every endpoint requires authentication except the explicitly public ones. Enforced by the API's authentication middleware.
+
+**Prohibition 7 — No un-audited sensitive action.** Every action that modifies data or accesses tenant data is audited. Enforced by the audit middleware and the audit log's completeness.
+
+**Prohibition 8 — No secrets in code or logs.** Every secret is in the secrets manager or the encrypted field, never in the code, the logs, or the error messages. Enforced by the secret scanning and the log redaction.
+
+**Prohibition 9 — No privilege escalation without audit.** Every role change, every permission change, every impersonation is audited. Enforced by the audit log and the role-change review.
+
+**Prohibition 10 — No undocumented security mechanism.** Every security mechanism is documented (in this chapter or the chapters it references), and every change to a security mechanism is reviewed. Enforced by the code review and the security review.
+
+The prohibitions are not negotiable. A change that violates one requires a formal architecture review (Chapter 4 §4.12), a legal assessment (for the non-custody and the compliance ones), and the management approval.
+
+---
+
+## 23.15 Handoff to Chapter 24
+
+The security specification is now consolidated. The six security principles (defense in depth, least privilege, fail secure, audit everything, no custody, verify don't trust) are stated. The threat model (the five adversaries, the eight attack surfaces, the threat-defense mapping, the threats the platform does not defend against) is documented. The mechanisms are restated with their guarantees and their limitations: the tenant isolation (Chapter 4), the identity and access management (this chapter), the authentication security (Chapter 18, Chapter 22), the authorization security (Chapter 19, Chapter 20, Chapter 22), the router and network security (Chapter 11), the payment security (Chapter 9, Chapter 6), the data protection (Chapter 4, Chapter 21), the audit and accountability (Chapter 5, Chapter 19, Chapter 20), the compliance (the Kenya DPA, the CBK, the PCI-DSS, the tax), the incident response, the verification (the continuous testing, the periodic audits, the monitoring).
+
+Chapter 24 begins the Phase 0 deliverables — the formal documents (D01–D10) that the architecture (Chapter 1–22) and the security (Chapter 23) feed into. The Phase 0 deliverables are the artifacts that the architecture review process (Chapter 4 §4.12) requires before any implementation begins, and they are the gate that ensures the build follows the design.
+
+The chapters that follow (Chapter 25 on the implementation roadmap, Chapter 26 on testing, Chapter 27 on operations, Chapter 28 on legal) complete the rest of the document set. But the security posture — the consolidated view of the platform's defenses, their guarantees, their limitations, and their verification — is complete in this chapter.
+
+---
+
+**End of Chapter 23**
+
+Security is a system property, not a set of features. The platform's security posture is the sum of the specific guarantees each mechanism provides, bounded by the specific weaknesses each mechanism has. The chapter stated both — the guarantees and the weaknesses — because a security posture that claims only the former is a security posture that hides its risks, and hidden risks are unmanaged risks.
+
+The chapter specified the six security principles (defense in depth, least privilege, fail secure, audit everything, no custody, verify don't trust). The threat model (the five adversaries: the malicious subscriber, the malicious ISP staff, the compromised account holder, the external attacker, the malicious N.O.U. insider; the eight attack surfaces; the threat-defense mapping; the two threats the platform does not defend against — the compromised mobile operator and the compromised subscriber device). The tenant isolation (the four layers, the verification, the known limitations — the superadmin's cross-tenant access, the migration runner, the reporting queries). The identity and access management (the five identity types, the identity proofing, the access control). The authentication security (the session JWT, the OTP, the MFA, the API key — each with its guarantees and its limitations). The authorization security (the three layers, the role matrices, the resource ownership). The router and network security (the enrollment, the agent, the tunnel, the credentials). The payment security (the non-custody, the callback verification, the idempotency, the PCI-DSS SAQ-A). The data protection (the encryption in transit and at rest, the application-level and field-level secrets, the retention, the privacy). The audit and accountability (the four audit trails, the immutability, the limitations). The compliance (the Kenya DPA, the CBK regulatory posture, the PCI-DSS scope, the tax filing). The incident response (the four severity categories, the seven-step process, the breach notification, the post-incident actions). The security verification (the continuous testing, the periodic audits, the monitoring and alerting). The ten prohibitions that enforce the posture.
+
+Chapter 24 begins the Phase 0 deliverables — the formal documents (D01–D10) that the architecture and the security feed into, and the gate that ensures the build follows the design.

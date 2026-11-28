@@ -1,0 +1,1154 @@
+# Frontend Configuration Rules
+
+The definitive rulebook. Every rule is numbered, testable, and enforceable in CI. Where a rule is violated, the build fails. No exceptions without a documented amendment approved by the design lead and the technical lead.
+
+---
+
+## Part 1 — The Theme System
+
+**R1.1 — Two themes, permanently.** The platform ships exactly two themes: `light` (Ocean Blue/White) and `dark` (Black/Gold). No third theme may be added in Phase 1.
+
+**R1.2 — The themes are locked.** The theme tokens (Part 2) are the platform's. No tenant, no user, no environment may alter them at runtime.
+
+**R1.3 — The layout is theme-agnostic.** The sidebar width, the top nav height, the grid columns, the padding, the radii, the typography — these are identical in both themes. Only the colour tokens change.
+
+**R1.4 — The attribute holds only `light` or `dark`.** The `data-theme` attribute on `<html>` must never contain `system`, `null`, or any other value. The `system` preference is resolved to a concrete theme before the attribute is set.
+
+**R1.5 — The captive portal uses no JavaScript for the theme.** The captive portal never sets `data-theme`. It relies on `@media (prefers-color-scheme: dark)` with the light tokens as the default. A JavaScript-free theme path is mandatory for the 75KB payload budget and the no-JS fallback.
+
+**R1.6 — The theme preference is stored, the resolved theme is computed.** The stored value is one of `light`, `dark`, `system`. The rendered theme is `light` or `dark`. These are distinct concepts and must be stored separately.
+
+**R1.7 — The `system` preference is live.** When the preference is `system`, the application listens for `matchMedia('(prefers-color-scheme: dark)')` changes and re-applies the resolved theme. When the preference is `light` or `dark`, no listener is registered.
+
+**R1.8 — The theme preference is per user, not per tenant.** The ISP admin and superadmin store it in the staff member's profile (`user_settings.theme_preference`). The customer portal stores it in `localStorage` under the key `nou.theme.preference`. The captive portal stores nothing.
+
+**R1.9 — The theme is applied before first paint.** The resolved theme is written to `data-theme` before the CSS loads (a blocking inline script of under 200 bytes in the document head, or the server-side render for the SSR applications). No flash of the wrong theme is permitted.
+
+**R1.10 — Every screen is captured in both themes.** The visual regression suite captures every screen in the D02 register, in both themes, at every breakpoint.
+
+---
+
+## Part 2 — The Colour Tokens
+
+**R2.1 — The semantic tokens are the only interface.** Components reference `--color-surface`, `--color-text-primary`, `--color-interactive-default`, etc. A component that references a raw palette value (`--ocean-600`, `--slate-900`, `--gold-500`) is rejected in review and flagged by the token linter.
+
+**R2.2 — The light theme's primary is `#087EAD`.** The Ocean Blue is the light theme's `--color-interactive-default`. It is not altered, tinted, or overridden.
+
+**R2.3 — The dark theme's primary is `#D6B45C`.** The Gold is the dark theme's `--color-interactive-default`. The lighter `#E6C66F` is the `--color-interactive-hover` and the accent.
+
+**R2.4 — The light theme's page background is `#F8FAFC`.** The white `#FFFFFF` is the raised surface (the cards, the modals, the inputs). The slate-50 is the page background. This is the only permitted configuration — the pure white page background is not used.
+
+**R2.5 — The dark theme's page background is `#101010`.** The raised surface is `#1A1A1A`. The sunken surface is `#0A0A0A`. This is the only permitted configuration.
+
+**R2.6 — The semantic colours never vary by theme.** Success is the emerald family. Warning is the amber family. Danger is the rose family. Info is the Ocean Blue (light) or the Gold (dark). These families do not change; only the shade within the family changes between themes (the `-600` in the light, the `-400` in the dark).
+
+**R2.7 — The semantic colours cannot be tenant-branded.** No tenant, no user may override the success, warning, danger, or info tokens.
+
+**R2.8 — The contrast ratios are verified against the computed values.** The stated contrast pairs in the design system are the intent; the CI's contrast check measures the rendered values, both themes, every pair, with the alpha compositing for the tinted backgrounds. A failure blocks the merge.
+
+**R2.9 — The dark theme's feedback backgrounds are the tinted transparencies.** The light theme uses the `-50` pastels. The dark theme uses the `rgba(family-400, 0.15)` over the `#101010`. A dark theme component that uses the `-50` pastel is a defect.
+
+**R2.10 — The focus ring is always visible.** Every interactive element has the `--color-focus-ring`'s 3px ring on `:focus-visible`. The ring's contrast against the adjacent surfaces is at least 3:1. The ring is never removed with `outline: none` without a replacement.
+
+---
+
+## Part 3 — Typography
+
+**R3.1 — The captive portal and customer portal use the system font stack.** No web font is loaded. The `--font-sans` stack is the complete specification.
+
+**R3.2 — The ISP admin and superadmin use Inter.** The Inter is self-hosted, subset, loaded via `next/font`, with `font-display: swap` and the system stack as the fallback.
+
+**R3.3 — The technical content uses the monospace stack.** The transaction references, the invoice numbers, the voucher codes, the router commands, the API keys, and the error codes use `--font-mono`.
+
+**R3.4 — The type scale is the nine sizes.** `text-xs` through `text-5xl`. No custom sizes outside the scale.
+
+**R3.5 — The application density is fixed.** The captive portal and customer portal default to `text-base`. The ISP admin and superadmin default to `text-sm`. This is a rule, not a preference.
+
+**R3.6 — The tabular figures are enabled on the admin's tables and numeric displays.** The `font-variant-numeric: tabular-nums` (or Inter's `"tnum"`) is required wherever numbers align vertically.
+
+**R3.7 — The fonts do not change with the theme.** The typography is theme-independent.
+
+---
+
+## Part 4 — The Layout Dimensions
+
+**R4.1 — The sidebar is 250px at the desktop.** The `--sidebar-width: 250px`, fixed, from `top: 70px` to `bottom: 0`.
+
+**R4.2 — The top navigation is 70px.** The `--topnav-height: 70px`, fixed, full width, `z-index: 50`.
+
+**R4.3 — The workspace is left-aligned.** The workspace's left is the sidebar's right (`margin-left: 250px`). The content is not centered at the desktop.
+
+**R4.4 — The main padding is 28–32px.** The `--main-padding: 30px` at the desktop, 28px at the laptop, 24px at the tablet, 16px at the mobile.
+
+**R4.5 — The dashboard grid is four columns at the desktop.** The `grid-template-columns: repeat(4, minmax(0, 1fr))` at the ≥1280px. Three at the 1024–1279px. Two at the 768–1023px. One at the <768px.
+
+**R4.6 — The grid spacing is 20px.** The `gap: 20px` on both the row and the column.
+
+**R4.7 — The card radius is 10–12px.** The `--card-radius: 11px` (the midpoint). The inputs and buttons use the 4px (`--radius-md`); the cards use the 11px. These are distinct.
+
+**R4.8 — The card padding is 24px.** The `space-6`. The dense tables' cards may reduce to the 16px, documented per card.
+
+**R4.9 — The breakpoints are fixed.** The desktop ≥1280px, the laptop 1024–1279px, the tablet 768–1023px, the mobile <768px. No custom breakpoints.
+
+**R4.10 — The customer portal does not use the sidebar layout.** The customer portal uses the mobile-first header (56px) and the bottom nav (5 items). It does not inherit the 250px sidebar.
+
+**R4.11 — The captive portal does not use any navigation chrome.** No sidebar, no top nav, no bottom nav. The single column, the centered content, the max-width 480px, the linear flow.
+
+---
+
+## Part 5 — The Component Rules
+
+**R5.1 — Every component is a shared component.** A component that is used in more than one application lives in `packages/ui`. A component that is application-specific lives in the application's folder and is built from the shared components.
+
+**R5.2 — Every component references the semantic tokens.** No raw hex, no raw palette reference, no light-theme-specific value.
+
+**R5.3 — Every component is captured in both themes in the Storybook.** A component without both-theme stories is rejected.
+
+**R5.4 — Every component has the defined states.** The default, the hover, the focus, the active, the disabled, the loading, the error (the form components), the selected (the selectable components). A component without all its applicable states is incomplete.
+
+**R5.5 — Every component is keyboard-accessible.** Every interactive element is reachable with the Tab key, operable with Enter or Space, with the visible focus. A component that fails the keyboard test is rejected.
+
+**R5.6 — Every component passes the axe-core scan.** Zero critical or serious issues. The `@storybook/addon-a11y` runs on every story.
+
+**R5.7 — The touch targets are at least 44×44px.** The captive portal's and customer portal's interactive elements are 48×48px or larger. The admin's are 40×40px minimum (the mouse's precision), but the critical actions (the destructive, the navigation) are 44×44px.
+
+**R5.8 — The destructive actions use the danger variant.** The cancel, the delete, the void, the suspend. The primary variant is not used for the destructive actions.
+
+**R5.9 — The confirmation modals are mandatory for the destructive actions.** No destructive action executes without the explicit confirmation (the modal, the typed confirmation for the highest-stakes actions).
+
+**R5.10 — The loading states are mandatory for the asynchronous actions.** The button's spinner, the table's skeleton, the page's spinner. A component that fires the async request without the loading indication is rejected.
+
+**R5.11 — The empty states are mandatory for every list and table.** The specific message, the specific action. A list without the empty state is rejected.
+
+**R5.12 — The error states are mandatory for every form and every data load.** The specific message, the specific action (the retry, the correction). The generic "something went wrong" is not acceptable.
+
+---
+
+## Part 6 — The State Rendering Rules
+
+**R6.1 — The subscription state has the fixed visual treatment.** The active (the success), the grace (the warning), the suspended (the danger), the ended (the neutral), the active_but_unservable (the warning), the pending_activation (the info). The visual treatment is defined in the design system and is not modified per screen.
+
+**R6.2 — The enforcement state has the fixed visual treatment.** The current (no banner), the provisioning_blocked (the warning banner, the persistent, the "Pay now"), the suspended (the danger banner, the persistent, the "Pay now"). The banner appears on every screen in the affected application.
+
+**R6.3 — The payment state has the fixed visual treatment.** The pending, the verification_pending, the verified, the failed, the timed_out, the under_reconciliation. Each has the defined icon, message, and colour.
+
+**R6.4 — The state is announced to the assistive technology.** The dynamic state changes (the payment's verified, the subscription's suspended) are announced via the `aria-live` region.
+
+**R6.5 — The colour is never the only signal.** Every state uses the colour plus the icon plus the text. The colour-blind users can distinguish the states.
+
+**R6.6 — The state transitions are logged, not just displayed.** The application's state changes are the display of the underlying state machine's transitions. The display does not invent states; it renders the states that exist.
+
+---
+
+## Part 7 — The Application Distinctions
+
+**R7.1 — The ISP admin and superadmin use the enterprise layout.** The 250px sidebar, the 70px top nav, the left-aligned workspace, the four-column grid, the `text-sm` default, the dense tables.
+
+**R7.2 — The customer portal is mobile-first and distinct.** The 56px header, the bottom nav, the centered content (max-width 1024px), the single- or two-column grid, the `text-base` default, the no tables. The customer portal must not resemble the ISP admin.
+
+**R7.3 — The captive portal is minimal and linear.** The single column, the centered content (max-width 480px), the 56px primary buttons, the no navigation chrome, the linear flow (C1→C2→C3→C4→C6).
+
+**R7.4 — The visual system is shared; the layouts are not.** The four applications share the tokens, the typography, the components, and the accessibility baseline. They differ in the layout, the density, and the navigation. A component that is the ISP admin's does not appear in the customer portal unless it is the shared component configured for the customer portal's density.
+
+**R7.5 — The superadmin's environment indicator is mandatory.** The Production / Staging / Dev badge in the top nav. The Production is the red badge (the danger), the Staging the amber (the warning), the Dev the gray (the neutral). The badge is the visual warning — the staff member must know which environment they are acting in.
+
+**R7.6 — The impersonation banner is mandatory during impersonation.** The red banner at the top of the ISP admin, showing "You are impersonating [the tenant]," the session's expiry, and the "End impersonation" action. The banner is persistent and cannot be dismissed.
+
+---
+
+## Part 8 — The Tenant Branding Boundaries
+
+**R8.1 — The tenant provides the logo, the trading name, and the support contact.** These are the only brand elements the tenant controls.
+
+**R8.2 — The tenant does not provide a colour.** The primary is the platform's (the Ocean Blue in the light, the Gold in the dark). There is no tenant colour customisation in Phase 1.
+
+**R8.3 — The logo is rendered at the fixed sizes.** The captive portal 48px max-height, the customer portal 32px, the ISP admin 28px, the receipt 40px. The logo's aspect ratio is preserved.
+
+**R8.4 — The logo's fallback is the trading name.** A tenant without a logo displays the trading name as the text. The fallback is mandatory.
+
+**R8.5 — The dark theme's logo is the tenant's choice.** The tenant may upload a dark-mode variant. Without it, the logo is used as-is or the fallback text is used. The platform does not auto-invert the logo.
+
+**R8.6 — The tax identity is the tenant's verbatim text.** The receipt's tax note is the tenant's verbatim string, printed without computation. The platform does not parse, format, or alter it.
+
+---
+
+## Part 9 — The Performance Budgets
+
+**R9.1 — The captive portal loads in under 2 seconds on 3G.** Measured with the Chrome DevTools' "Slow 3G" profile, the C1 route's LCP under 2 seconds. The CI's performance test enforces the threshold.
+
+**R9.2 — The captive portal's total payload is under 75KB.** The HTML + CSS + JS + the images, gzipped. The build's size check enforces the threshold.
+
+**R9.3 — The captive portal loads no web font.** The system stack only. A web font import fails the build.
+
+**R9.4 — The captive portal loads no analytics.** No Google Analytics, no Facebook Pixel, no tracking script. The platform's own observability does not add to the portal's payload.
+
+**R9.5 — The customer portal loads in under 1.5 seconds on 4G.** The CP2 route's LCP under 1.5 seconds.
+
+**R9.6 — The ISP admin and superadmin load in under 2 seconds on 4G.** The dashboard route's LCP under 2 seconds.
+
+**R9.7 — The route-based code splitting is mandatory.** Each route loads only its own JavaScript. A shared bundle that includes every route's code is rejected.
+
+**R9.8 — The below-the-fold content is lazy-loaded.** The charts, the tables, the secondary lists. The first paint shows the primary content; the rest loads after.
+
+**R9.9 — The images are optimized.** The logos are the SVG or the optimized PNG. No image over 100KB. The images are served from the CDN with the cache headers.
+
+**R9.10 — The bundle size check runs in CI.** A PR that increases the captive portal's bundle by more than 2KB, or any application's by more than 10KB, requires the explicit approval.
+
+---
+
+## Part 10 — The Accessibility Rules
+
+**R10.1 — WCAG 2.1 AA is the floor for every screen.** No screen ships with an axe-core critical or serious issue.
+
+**R10.2 — Every screen is keyboard-operable.** Every flow completes with the keyboard only. The CI's keyboard test verifies the critical flows.
+
+**R10.3 — The focus is always visible.** The `:focus-visible` ring on every interactive element. The `outline: none` is forbidden without a replacement.
+
+**R10.4 — The focus is managed in the modals and the drawers.** The focus moves to the modal on open, returns to the trigger on close. The focus is trapped within the modal.
+
+**R10.5 — The route changes are announced.** The `aria-live` region announces the new page, or the focus moves to the page's `h1`. The screen reader user knows the page changed.
+
+**R10.6 — The dynamic updates are announced.** The payment's verification, the subscription's state change, the form's error. The `aria-live="polite"` for the informational, the `aria-live="assertive"` for the critical.
+
+**R10.7 — The form labels are visible and associated.** Every input has the visible `<label>` (not just the placeholder) and the `aria-describedby` for the hints and errors.
+
+**R10.8 — The error messages are specific and actionable.** The "The phone number must be a valid Kenyan number" not the "Invalid input." The error is associated with the field.
+
+**R10.9 — The tables are accessible.** The `<th>` with the `scope`, the captions, the `role="grid"` for the interactive tables, the keyboard navigation.
+
+**R10.10 — The reduced motion is respected.** The `prefers-reduced-motion` disables the animations. The vestibular users are not forced to endure the motion.
+
+**R10.11 — The manual screen reader testing is performed before each release.** The VoiceOver on the macOS, the NVDA on the Windows, the TalkBack on the Android. The testing covers the key flows in both themes.
+
+**R10.12 — The contrast is verified against the computed values.** The CI's contrast check (Part 2, R2.8) measures the rendered token pairs, both themes, every pair, including the badges, the borders, the focus indicators, the interactive controls. A failure blocks the merge.
+
+---
+
+## Part 11 — The Implementation Rules
+
+**R11.1 — The tokens live in `packages/ui/src/tokens/`.** The four layers: the raw palette, the theme-scoped semantic tokens, the component tokens, and the theme resolution. No token is defined elsewhere.
+
+**R11.2 — The Tailwind configuration references the CSS variables.** The `tailwind.config.ts` extends the theme with the `var(--color-*)` values. A hardcoded colour in the Tailwind config is rejected.
+
+**R11.3 — The `darkMode` is the `[data-theme="dark"]` selector.** The `dark:` variant applies only when the attribute is dark. The `dark:` variant is used sparingly — the tokens handle most cases.
+
+**R11.4 — The components are in `packages/ui/src/components/`.** The shared components. The application-specific components in the applications' folders, built from the shared components.
+
+**R11.5 — The components are typed with TypeScript.** The strict mode. The props interfaces. The no `any` in the component code.
+
+**R11.6 — The components are tested with Vitest and Testing Library.** The unit tests for the logic, the accessibility tests for the ARIA and the keyboard.
+
+**R11.7 — The Storybook is the documentation.** Every component has the stories for its states and both themes. The Storybook is deployed to `design.nou.ke`.
+
+**R11.8 — The visual regression runs in CI.** The Chromatic captures every screen in both themes at every breakpoint. A change beyond the 0.1% threshold requires the review.
+
+**R11.9 — The `ThemeToggle` is the shared component.** The applications import it; the preference's storage is per the application (the admin's profile, the customer portal's localStorage, the captive portal's none).
+
+**R11.10 — The `useTheme` hook is the shared theme logic.** The resolution, the storage, the system preference's listener. The applications use the hook; they do not reimplement the theme logic.
+
+---
+
+## Part 12 — The Screen Inventory Authority
+
+**R12.1 — The D02 register is the authoritative screen inventory.** The screen counts (6 captive, 16 customer, 38 ISP admin, 24 superadmin, 7 public, 91 total) are the D02 register's current state. If the register produces a different count, the D02 register governs.
+
+**R12.2 — The frontend estimate is built from the D02 register, not the design system chapter.** The screen count gate (Chapter 24, §24.4.4) governs the estimate. The design system chapter references the counts; it does not create them.
+
+**R12.3 — Every routed screen is captured in the visual regression.** The count of the visual regression's captures equals the D02 register's count, times two themes, times the breakpoints.
+
+**R12.4 — A screen added without the D02 register's update fails CI.** The build's screen inventory is checked against the register. A mismatch blocks the merge.
+
+---
+
+## Part 13 — The CI Gates
+
+The following checks block a merge if any fails:
+
+| The gate | The check | The tool |
+|---|---|---|
+| **The lint** | The ESLint, the Prettier, the stylelint | The CI |
+| **The types** | The `tsc --noEmit` | The CI |
+| **The unit tests** | The Vitest, the coverage ≥ 70% | The CI |
+| **The token linter** | No raw palette reference in the components | The custom script |
+| **The contrast check** | Every pair, both themes, the computed values | The custom script |
+| **The axe-core** | Every story, both themes | The `@storybook/addon-a11y` |
+| **The visual regression** | Every screen, both themes, every breakpoint | The Chromatic |
+| **The bundle size** | The captive portal < 75KB, the others under the thresholds | The build script |
+| **The performance** | The captive portal < 2s on 3G, the customer portal < 1.5s on 4G, the admin < 2s on 4G | The Lighthouse CI |
+| **The screen inventory** | The application routes match the D02 register | The custom script |
+| **The theme attribute** | `data-theme` is never `system` or null | The Playwright test |
+| **The preference test** | The explicit and the system preferences behave correctly | The Playwright test |
+
+---
+
+## Part 14 — The Prohibitions
+
+**P14.1** — No third theme. No tenant theme. No environment theme.
+
+**P14.2** — No raw hex in the components. No raw palette reference. The semantic tokens only.
+
+**P14.3** — No tenant colour overlay. The tenant's brand is the logo and the name.
+
+**P14.4** — No semantic colour override. The success, warning, danger, info are fixed.
+
+**P14.5** — No `data-theme="system"` on the `<html>`. The resolved theme only.
+
+**P14.6** — No web font in the captive portal. The system stack only.
+
+**P14.7** — No analytics in the captive portal.
+
+**P14.8** — No content over the performance budgets. The captive portal 75KB, the others per R9.5 and R9.6.
+
+**P14.9** — No component without both-theme stories. No screen without both-theme captures.
+
+**P14.10** — No accessibility failure. The axe-core zero critical and serious, the manual audit passed.
+
+**P14.11** — No screen count outside the D02 register. The register governs.
+
+**P14.12** — No removal of the focus ring. The `outline: none` without a replacement is a defect.
+
+**P14.13** — No destructive action without a confirmation modal.
+
+**P14.14** — No form without a visible label, an error state, and the keyboard accessibility.
+
+**P14.15** — No list or table without an empty state, a loading state, and an error state.
+
+---
+
+## Part 15 — The Governance
+
+**R15.1 — The design lead and the technical lead approve the token changes.** The changes to the colour tokens, the typography, or the layout dimensions require both approvals. The approval is recorded in the change request.
+
+**R15.2 — The design system is versioned.** The `packages/ui` package follows the semantic versioning. The major for the breaking visual changes, the minor for the additions, the patch for the fixes.
+
+**R15.3 — The applications update the design system at their own pace.** The applications pin the version. The update is a deliberate change, not an automatic one.
+
+**R15.4 — The Storybook is the source of truth for the components.** The component's behaviour, its states, its both-theme rendering. The Storybook's story is the contract; a deviation is a defect.
+
+**R15.5 — The design system's charter records the decisions.** The two themes, the Ocean Blue/White, the Black/Gold, the enterprise layout, the customer portal's distinction, the tenant's branding boundaries, the Position A's closure. The charter is the reference for the amendments.
+
+**R15.6 — The amendment is a formal change request.** A change to a rule requires the written amendment, the rationale, the design lead's and the technical lead's approval, and the charter's update. A rule is not changed by an informal decision.
+
+---
+
+This is the frontend configuration rulebook. It is the build's contract. The design system chapter is the specification; this rulebook is the enforcement. Every rule has a gate in CI; every gate has a tool; every tool has a failure that blocks the merge.
+
+The rules are locked. The themes are the platform's. The layout is fixed. The components are the shared system. The tenant's branding is the logo, the name, and the support contact. The accessibility is the floor. The performance is the budget. The screen inventory is the D02 register.
+
+The frontend can be built against this rulebook. The build's correctness is the rules' enforcement.
+
+
+# Screen Inventory and Flow Logic
+
+The authoritative screen register (D02) and the flow specification. Every routed screen, its ID, its path, its purpose, its entry points, its exits, and the state-driven routing that governs the transitions.
+
+Total: **91 routed screens**, 6 applications, plus the named states that render within the routes.
+
+---
+
+## Part 1 — The Complete Screen Inventory
+
+### 1.1 Public and Authentication — 7 Routes
+
+| ID | Path | Purpose |
+|---|---|---|
+| **P1** | `/` | The platform landing page. The N.O.U. product introduction, the pricing, the "Start free" and "Sign in" actions. |
+| **P2** | `/signup` | The ISP self-service signup. The company details, the subdomain, the admin email, the password, the plan selection, the terms' acceptance. |
+| **P3** | `/verify/:token` | The email verification. The token's validation, the tenant provisioning, the redirect to the onboarding wizard. |
+| **P4** | `/login` | The staff login (both the ISP admin and the N.O.U. superadmin, distinguished by the subdomain). The email and password. |
+| **P5** | `/mfa` | The MFA challenge. The TOTP entry for the staff members with MFA enabled (mandatory for the N.O.U. staff, optional for the ISP staff). |
+| **P6** | `/reset-password` | The password reset. The email request, the token validation, the new password. |
+| **P7** | `/enroll/error` | The enrollment error page. The expired or invalid router enrollment token, the "Regenerate" and "Start over" actions. |
+
+### 1.2 The Captive Portal — 6 Routes
+
+| ID | Path | Purpose |
+|---|---|---|
+| **C1** | `/portal/` | The captive portal landing. The tenant's logo, the "Buy a plan," "Log in," and "Redeem voucher" actions. |
+| **C2** | `/portal/plans` | The plan catalog. The published package versions with the prices, speeds, data caps, durations. |
+| **C3** | `/portal/checkout/:packageId` | The checkout. The phone number's entry, the payment method's selection, the auto-renewal's consent. |
+| **C4** | `/portal/pay/:txnId` | The payment pending. The polling for the payment's verification, the "Didn't receive it?" retry. |
+| **C6** | `/portal/connected/:subscriptionId` | The connected confirmation. The subscription's details, the "Start browsing" and "Manage my account" actions. |
+| **C7** | `/portal/redeem` | The voucher redemption. The code's entry, the validation, the redirect to C6. |
+
+The named states (not routes):
+
+- **C5** — the payment failed, rendered within C3.
+- **C8** — the session status, rendered within C6 on revisit.
+- **C14** — the service unavailable, rendered within C1 or C2 when the tenant is suspended or no router is online.
+
+### 1.3 The Customer Portal — 16 Routes
+
+| ID | Path | Purpose |
+|---|---|---|
+| **CP1** | `/` (unauthenticated) | The customer login. The phone number's entry, the OTP request. |
+| **CP1b** | `/auth/otp` | The OTP verification. The 6-digit code's entry. |
+| **CP1c** | `/auth/recovery` | The account recovery. The "I can't access my phone" flow, the ISP's support contact. |
+| **CP2** | `/dashboard` | The dashboard. The state banner, the subscription's card, the quick links, the usage, the next steps. |
+| **CP3** | `/subscription` | The subscription's detail. The plan, the expiry, the auto-renewal, the devices, the history link. |
+| **CP4** | `/renew` | The renewal checkout. The plan's summary, the payment method, the amount, the pay action. |
+| **CP5** | `/payment-methods` | The payment methods. The saved cards, the M-Pesa number, the auto-renewal mandate's management. |
+| **CP6** | `/payments` | The payment history. The paginated list, the filters, the receipt's links. |
+| **CP8** | `/profile` | The profile. The name, the email, the phone (read-only), the logout, the appearance (theme). |
+| **CP8b** | `/profile/phone-change` | The phone change. The new number, the double OTP verification. |
+| **CP9** | `/support` | The support. The ISP's contact channels (the phone, the email, the WhatsApp), the FAQ. |
+| **CP10** | `/devices` | The device management. The bound devices, the device limit, the remove action. |
+| **CP11** | `/cancel` | The cancellation. The consequences, the confirmation, the re-authentication, the final cancel. |
+| **CP12** | `/terms` | The terms and privacy. The ISP's terms, the N.O.U. privacy policy link. |
+| **CP13** | `/notifications` | The notification preferences. The three categories (the service, the reminders, the marketing), the opt-in and opt-out. |
+| **CP16** | `/payments/:paymentId` | The receipt's detail. The specific payment's receipt, the PDF's download, the tax note (the verbatim). |
+
+The named states (not routes):
+
+- **CP2a** — the grace banner, rendered within CP2.
+- **CP2b** — the suspended banner, rendered within CP2.
+- **CP4a** — the payment failed, rendered within CP4.
+- **CP4b** — the payment pending, rendered within CP4.
+- **CP5a** — the no payment method, rendered within CP5.
+- **CP5b** — the mandate active, rendered within CP5.
+- **CP5c** — the mandate cancelled, rendered within CP5.
+- **CP6a** — the empty history, rendered within CP6.
+- **CP8a** — the email verification pending, rendered within CP8.
+- **CP8c** — the phone change OTP, rendered within CP8b.
+- **CP10a** — the no devices, rendered within CP10.
+- **CP11a** — the cancellation confirm, rendered within CP11.
+- **CP16a** — the receipt not found, rendered within CP16.
+
+### 1.4 The ISP Administration — 38 Routes
+
+**The onboarding:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I1** | `/dashboard` | The ISP's operational dashboard. The setup checklist, the key metrics, the alerts, the recent activity. |
+| **I2** | `/onboarding` | The onboarding wizard. The 4 steps (the business profile, the plan, the router, the package). |
+
+**The network:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I3** | `/routers` | The router list. The name, the site, the mode, the status, the version, the sessions, the last sync. |
+| **I4** | `/routers/add` | The add-router wizard. The 3 steps (the details, the enrollment command, the verification). |
+| **I5** | `/routers/:id` | The router detail. The tabs: the overview, the sessions, the command queue, the backup, the walled garden. |
+| **I6** | `/routers/:id/sessions` | The live sessions. The subscriber, the MAC, the IP, the start, the bytes, the kick action. |
+| **I8** | `/zones` | The zones and walled garden. The zones' list, the walled garden rules (the platform-managed and the ISP-added). |
+
+**The catalog:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I9** | `/packages` | The package list. The name, the code, the version, the price, the speed, the subscribers, the status. |
+| **I10** | `/packages/:id/edit` | The package builder. The tabs: the basics, the enforcement, the pricing, the lifecycle, the preview. |
+
+**The subscribers:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I12** | `/vouchers` | The voucher list. The code, the batch, the package, the status, the expiry, the used. |
+| **I13** | `/vouchers/generate` | The voucher batch generator. The package, the quantity, the format, the expiry, the delivery. |
+| **I14** | `/vouchers/:id` | The voucher detail. The code, the package, the status, the redemption, the void/resend. |
+| **I15** | `/subscribers` | The subscriber list. The name/phone, the package, the state, the expiry, the auto-renewal, the actions. |
+| **I16** | `/subscribers/:id` | The subscriber detail. The tabs: the overview, the subscription history, the payment history, the sessions, the notes. |
+| **I43** | `/subscribers/at-risk` | The at-risk queue. The subscribers in grace or suspended, the outreach history, the actions. |
+
+**The money:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I19** | `/transactions` | The transaction list. The date, the subscriber, the package, the amount, the method, the status, the reconciliation. |
+| **I20** | `/transactions/:id` | The transaction detail. The payment's details, the destination, the reconciliation, the subscription's link, the refund action. |
+| **I21** | `/refunds` | The refund administration. The pending refunds, the completed refunds, the approve/reject actions. |
+| **I39** | `/billing/invoices` | The platform invoices. The outstanding balance, the open and paid invoices, the pay action, the dispute action. |
+| **I41** | `/billing/subscription` | The N.O.U. subscription. The current plan, the billable subscribers, the estimated next invoice, the plan change contact. |
+
+**The reports:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I22** | `/reports/revenue` | The revenue report. The ISP's collections (the Ledger 1), the period, the group-by, the breakdown, the export. |
+| **I23** | `/reports/usage` | The usage report. The data used, the average per subscriber, the top consumers, the peak times. |
+| **I24** | `/reports/routers` | The router performance. The uptime, the CPU, the memory, the sessions, the provisioning failures, the sync latency. |
+| **I25** | `/reports/custom` | The custom report builder. The data sources, the columns, the filters, the group-by, the save. |
+| **I26** | `/reports/scheduled` | The scheduled reports. The list, the frequency, the recipients, the format, the edit/pause/delete. |
+
+**The communications:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I27** | `/notifications/templates` | The notification templates. The list, the current state (default/customized), the edit, the preview, the revert. |
+| **I28** | `/notifications/campaigns` | The campaigns. The list, the create, the audience filter, the schedule, the confirm. |
+| **I29** | `/notifications/credits` | The SMS credits. The current period's usage, the budget, the breakdown by template. |
+| **I30** | `/notifications/settings` | The notification settings. The default sender ID, the support contact, the opt-outs, the staff defaults. |
+
+**The staff:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I31** | `/staff` | The staff list. The name, the email, the role, the status, the last login, the actions. |
+| **I32** | `/staff/invite` | The staff invite/edit. The name, the email, the role, the notification preferences. |
+| **I42** | `/staff/audit` | The staff audit log. The time, the staff, the action, the entity, the before/after, the IP. |
+
+**The settings:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **I33** | `/settings/branding` | The branding. The logo upload, the favicon. (The colour is the platform's — no tenant colour setting.) |
+| **I34** | `/settings/payments` | The payment channels. The aggregator, the Daraja, the channel verification, the tabs. |
+| **I35** | `/settings/tax` | The tax identity. The legal name, the PIN, the tax office, the receipt footer (the verbatim), the print options. |
+| **I36** | `/settings/refunds` | The refund settings. The maximum per transaction, the maximum monthly, the auto-approve threshold. |
+| **I37** | `/settings/general` | The general settings. The timezone, the support contact, the business hours. |
+| **I38** | `/settings/api-keys` | The API keys. The list, the create, the revoke, the scopes. |
+
+**The named states (not routes):**
+
+- **I1a** — the empty dashboard (the first login).
+- **I1b** — the enforcement banner (the provisioning_blocked or the suspended).
+- **I3a** — the no routers.
+- **I4a** — the enrollment pending.
+- **I4b** — the enrollment failed.
+- **I5a** — the command queue tab.
+- **I9a** — the no packages.
+- **I10a** — the package locked.
+- **I15a** — the no subscribers.
+- **I16a** — the subscriber in grace.
+- **I16b** — the subscriber suspended.
+- **I19a** — the no transactions.
+- **I20a** — the discrepancy open.
+- **I22a** — the no data.
+- **I31a** — the only admin.
+- **I39a** — the no invoices.
+- **I41a** — the enforcement blocked.
+- **I43a** — the no at-risk.
+
+### 1.5 The N.O.U. Superadmin — 24 Routes
+
+**The overview:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **S1** | `/dashboard` | The superadmin dashboard. The MRR, the tenants, the subscribers, the churn, the infrastructure health, the alerts, the activity. |
+
+**The tenants:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **S2** | `/tenants` | The tenant list. The tenant, the plan, the enforcement, the subscribers, the MRR, the onboarded, the actions. |
+| **S3** | `/tenants/:id` | The tenant detail. The tabs: the overview, the billing, the routers, the usage, the feature flags, the audit. |
+| **S4** | `/tenants/onboard` | The tenant onboarding (the sales-led). The 4 steps (the details, the creation, the plan, the welcome). |
+| **S5** | `/tenants/:id/impersonate` | The impersonation. The support ticket, the reason, the start session, the 60-minute expiry. |
+
+**The billing:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **S6** | `/plans` | The plan catalog. The plans, the versions, the scheduled, the tenants, the MRR, the actions. |
+| **S7** | `/plans/:id/versions/:versionId/edit` | The plan version editor. The base, the included allowance, the overage, the SMS, the effective date, the impact. |
+| **S8** | `/invoices` | The invoice list. The invoice, the tenant, the period, the total, the status, the days overdue, the actions. |
+| **S9** | `/invoices/:id` | The invoice detail. The line items, the calculation basis, the payment, the actions (the record payment, the adjust, the void). |
+| **S10** | `/revenue` | The revenue reporting. The tabs: the overview, the by plan, the by tenant, the trends. |
+| **S11** | `/enforcement` | The enforcement queue. The provisioning_blocked, the suspended, the outstanding, the days past due, the manual restore. |
+| **S24** | `/adjustments` | The adjustments and refund oversight. The dispute queue, the adjustments' list, the refund's oversight. |
+
+**The infrastructure:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **S12** | `/infrastructure/radius` | The RADIUS cluster (Phase 2 placeholder). |
+| **S13** | `/infrastructure/agents` | The agent fleet. The versions, the online/offline, the update's push, the update's log. |
+| **S14** | `/infrastructure/routers` | The global router fleet. All tenants' routers, the status, the version, the last sync. |
+| **S15** | `/infrastructure/payments` | The payment gateway. The aggregator, the Daraja, the webhooks, the health. |
+| **S16** | `/infrastructure/sms` | The SMS gateway. The provider, the health, the delivery rate. |
+
+**The platform:**
+
+| ID | Path | Purpose |
+|---|---|---|
+| **S17** | `/feature-flags` | The feature flags. The global, the plan-level, the tenant overrides. |
+| **S18** | `/settings/global` | The global settings. The platform identity, the authentication policy, the notifications, the retention, the billing defaults. |
+| **S19** | `/audit` | The audit log. The cross-tenant, the filterable, the export. |
+| **S20** | `/filing/periods` | The filing periods. The open/closed/filed, the invoiced, the collected, the outstanding, the actions. |
+| **S21** | `/filing/periods/:period` | The filing report. The tabs: the summary, the invoice register, the tenant breakdown, the adjustments. |
+| **S22** | `/filing/periods/:period/close` | The period close. The review, the confirm, the close, the export, the mark as filed. |
+| **S25** | `/enrollment-tokens` | The enrollment token management. The cross-tenant tokens, the status, the revoke. |
+
+**The named states (not routes):**
+
+- **S1a** — the alert mode.
+- **S2a** — the empty list.
+- **S3a** — the enforcement suspended.
+- **S3b** — the impersonation active.
+- **S8a** — the no invoices.
+- **S9a** — the dispute open.
+- **S11a** — the no enforcement.
+- **S19a** — the filtered.
+- **S20a** — the no periods.
+- **S25a** — the no tokens.
+
+---
+
+## Part 2 — The Flow Logic Per Application
+
+### 2.1 The Public and Authentication Flow
+
+```
+                        ┌──────────────┐
+                        │      P1      │
+                        │   Landing    │
+                        └──────┬───────┘
+                               │
+              ┌────────────────┼────────────────┐
+              │                │                │
+              ▼                ▼                ▼
+        ┌──────────┐     ┌──────────┐     ┌──────────┐
+        │    P2    │     │    P4    │     │    P6    │
+        │  Signup  │     │  Login   │     │  Reset   │
+        └────┬─────┘     └────┬─────┘     └──────────┘
+             │                │
+             ▼                ▼
+        ┌──────────┐     ┌──────────┐
+        │    P3    │     │    P5    │
+        │  Verify  │     │   MFA    │
+        └────┬─────┘     └────┬─────┘
+             │                │
+             └────────┬───────┘
+                      │
+                      ▼
+              [The role router]
+                      │
+        ┌─────────────┼─────────────┐
+        │             │             │
+        ▼             ▼             ▼
+   ┌─────────┐   ┌─────────┐   ┌─────────┐
+   │   I2    │   │   S1    │   │  The    │
+   │Onboard  │   │Superadm │   │Reseller │
+   │(ISP new)│   │         │   │(Phase 2)│
+   └─────────┘   └─────────┘   └─────────┘
+```
+
+**The entry points:**
+
+- The direct URL (`/`).
+- The email link (the verification, the password reset).
+- The enrollment error (P7, from the router's failed enrollment).
+
+**The decision logic:**
+
+- P1 to P2 for the new ISP signup.
+- P1 to P4 for the existing staff.
+- P3 (after verification) routes to I2 (the new tenant's onboarding wizard) for the ISP admin, or to the appropriate home for the other roles.
+- P4 (after login) checks the role: the ISP admin to I1 (or I2 if the onboarding is incomplete), the N.O.U. staff to S1, the reseller to R1 (Phase 2).
+- P4 to P5 if the MFA is enabled.
+- P5 (after MFA) to the role's home.
+
+**The exits:**
+
+- P7 (enrollment error) returns to I4 (the add-router wizard) or the router's detail (I5).
+- The authenticated applications are the terminal destinations for this flow.
+
+### 2.2 The Captive Portal Flow
+
+```
+  [The subscriber joins the Wi-Fi]
+                │
+                ▼
+         ┌─────────────┐
+         │     C1      │  ← The OS's captive portal UI opens this
+         │   Landing   │
+         └──────┬──────┘
+                │
+      ┌─────────┼──────────┬──────────────┐
+      │         │          │              │
+      ▼         ▼          ▼              ▼
+   [Buy]   [Log in]   [Redeem]      [The C14 state]
+      │         │          │        (service unavailable)
+      ▼         ▼          ▼              │
+ ┌─────┐  [The customer ┌─────┐           ▼
+ │ C2  │   portal CP1]  │ C7  │      [The support
+ │Plans│                 │Redeem│      contact link]
+ └──┬──┘                 └──┬──┘
+    │                       │
+    ▼                       │
+ ┌─────┐                    │
+ │ C3  │ ◀── C5 (the failure│
+ │Checkout│    state)       │
+ └──┬──┘                    │
+    │                       │
+    ▼                       │
+ ┌─────┐                    │
+ │ C4  │                    │
+ │Pending│                  │
+ └──┬──┘                    │
+    │                       │
+    ▼                       │
+ ┌─────┐ ◀──────────────────┘
+ │ C6  │
+ │Connected│  ◀── C8 (the session status
+ └──┬──┘           on revisit)
+    │
+    ▼
+ [The subscriber is online]
+    │
+    ▼
+ [The customer portal CP2 (via the "Manage my account")]
+```
+
+**The entry:**
+
+- The OS's captive detection (the probe's redirect) opens C1.
+- The direct URL (the subscriber types the portal's URL).
+
+**The routing at C1:**
+
+- The already-authenticated subscriber (a valid MAC cookie or an active subscription) is redirected to C6.
+- The subscriber in grace or suspended sees the C1 with the appropriate message (the "renew" prompt).
+- The new subscriber sees the "Buy a plan."
+- The tenant suspended or no router online shows the C14 state.
+
+**The happy path:**
+
+- C1 to C2 to C3 to C4 to C6.
+- C3's success to C4.
+- C4's verified to C6.
+
+**The failure paths:**
+
+- C3's failure shows the C5 state on C3 (the retry).
+- C4's timeout shows the C5 state (the "check your phone" message).
+- C14 (the service unavailable) is the C1 or C2 state.
+
+**The exits:**
+
+- C6 to the customer portal CP1 (the "Manage my account" — a new session, the customer portal is a separate application).
+- C6 to the "Start browsing" (the CNA dismissal, the subscriber is on the internet).
+
+### 2.3 The Customer Portal Flow
+
+```
+  [The subscriber opens the customer portal]
+                │
+                ▼
+         ┌─────────────┐
+         │    CP1      │  ← The login (the phone)
+         │   Login     │
+         └──────┬──────┘
+                │
+      ┌─────────┼──────────┐
+      │         │          │
+      ▼         ▼          ▼
+   [OTP]   [Recovery]  [The return to
+      │         │       the captive
+      ▼         ▼       portal (the
+ ┌─────┐   ┌─────┐     subscriber
+ │CP1b │   │CP1c │     is on the
+ │ OTP │   │Recov│     ISP's network)]
+ └──┬──┘   └─────┘
+    │
+    ▼
+ ┌─────┐
+ │ CP2 │  ◀── The hub. The state banner determines the primary action.
+ │Dash │
+ └──┬──┘
+    │
+    ├──────┬──────┬──────┬──────┬──────┬──────┬──────┬──────┐
+    │      │      │      │      │      │      │      │      │
+    ▼      ▼      ▼      ▼      ▼      ▼      ▼      ▼      ▼
+ ┌─────┐┌─────┐┌─────┐┌─────┐┌─────┐┌─────┐┌─────┐┌─────┐┌─────┐
+ │ CP3 ││ CP4 ││ CP5 ││ CP6 ││ CP8 ││ CP9 ││ CP10││ CP11││ CP12│
+ │Subs ││Renew││Pay  ││Hist ││Prof ││Supp ││Dev  ││Canc ││Terms│
+ └─────┘└──┬──┘│Meth │└──┬──┘└──┬──┘└─────┘└─────┘└─────┘└─────┘
+           │   └──┬──┘   │      │
+           │      │      │      ├── CP8a (the email pending)
+           ▼      │      ▼      ▼
+        ┌─────┐   │   ┌─────┐ ┌─────┐
+        │CP4b │   │   │CP6a │ │CP8b │
+        │Pend │   │   │Empty│ │Phone│
+        └──┬──┘   │   └─────┘ └──┬──┘
+           │      │               │
+           ▼      │               ▼
+        ┌─────┐   │            ┌─────┐
+        │CP4a │   │            │CP8c │
+        │Fail │   │            │OTP  │
+        └─────┘   │            └─────┘
+                  │
+                  ├── CP5a (the no method)
+                  ├── CP5b (the mandate active)
+                  └── CP5c (the mandate cancelled)
+
+ ┌─────┐
+ │CP13 │  ◀── the notification preferences
+ │Notif│
+ └─────┘
+
+ ┌─────┐
+ │CP16 │  ◀── the receipt, from CP6 or the SMS link
+ │Recpt│
+ └──┬──┘
+    │
+    └── CP16a (the receipt not found)
+```
+
+**The entry points:**
+
+- The direct URL (`<tenant>.nou.ke/`).
+- The reminder SMS's deep link (the CP4's auto-login, the signed token).
+- The C6's "Manage my account" (from the captive portal).
+- The expired session's redirect (to CP1).
+
+**The routing at CP1:**
+
+- The subscriber with a valid session (the persisted refresh token) is redirected to CP2.
+- The new or expired subscriber sees the login form.
+- The "I can't access my phone" goes to CP1c (the recovery).
+
+**The hub (CP2) and the state-driven actions:**
+
+- `active` to "View subscription" (CP3), "Manage auto-renewal" (CP5), "Payment history" (CP6), "Renew now" (CP4, the early).
+- `grace` to "Renew now" (CP4, the prominent), "Manage auto-renewal" (CP5), "Payment history" (CP6).
+- `suspended` to "Renew to restore" (CP4, the prominent), "Contact support" (CP9).
+- `ended` to "Buy a new plan" (the captive portal or the ISP's support).
+- `active_but_unservable` to "Contact support" (CP9).
+- `pending_activation` to the "Please wait" message (the non-interactive).
+
+**The critical path (the suspended renewal):**
+
+- CP2 (the suspended banner) to CP4 (the renewal) to CP4b (the pending) to the CP2 (the updated, the active).
+- The CP4's payment is verified, the subscription returns to active, the CP2's banner changes to the active.
+
+**The failure paths:**
+
+- CP4a (the payment failed) shows the failure reason and the "Try again."
+- CP5a (the no method) prompts the subscriber to add a card.
+- CP6a (the empty) shows the "no payments yet."
+- CP16a (the receipt not found) shows the 404.
+- CP2's session expired to CP1.
+
+**The exits:**
+
+- The logout (CP8) to CP1.
+- The cancellation (CP11, after the confirm) to the "Your subscription has been cancelled" (the ended state), with the "Log out" or the "Return to the captive portal" (the subscriber is on the ISP's network) or the CP9 (the support).
+- The deep link's payment success to the CP2 (the updated).
+
+### 2.4 The ISP Administration Flow
+
+```
+  [The ISP's staff logs in via P4]
+                │
+                ▼
+         ┌─────────────┐
+         │    I1       │  ◀── The dashboard. The setup checklist, the key metrics.
+         │ Dashboard   │
+         └──────┬──────┘
+                │
+      ┌─────────┼──────────────┬──────────────┬──────────────┐
+      │         │              │              │              │
+      ▼         ▼              ▼              ▼              ▼
+ ┌─────────┐┌─────────┐   ┌─────────┐    ┌─────────┐    ┌─────────┐
+ │Network  ││Catalog  │   │Subscr.  │    │Money    │    │Reports  │
+ │ I3-I8   ││ I9-I10  │   │ I12-I16 │    │ I19-I41 │    │ I22-I26 │
+ │         ││         │   │ I43     │    │         │    │         │
+ └────┬────┘└────┬────┘   └────┬────┘    └────┬────┘    └────┬────┘
+      │          │              │              │              │
+      ▼          ▼              ▼              ▼              ▼
+ [The routers][The packages][The subscribers][The transactions][The reports]
+ [I3 list]   [I9 list]      [I15 list]     [I19 list]       [I22 etc.]
+      │          │              │              │
+      ▼          ▼              ▼              ▼
+ [I4 add]    [I10 edit]     [I16 detail]   [I20 detail]
+ [I5 detail] [I10a locked]  [I16 tabs]     [I20 refund]
+ [I5 tabs]                  [I43 at-risk]
+      │          │              │              │
+      ▼          ▼              ▼              ▼
+ [I8 zones]  [the publish]  [the cancel]   [I21 refunds]
+             [the archive]
+             [the clone]
+```
+
+**The administration areas (the sidebar groups):**
+
+- **The overview:** I1, I2 (if the onboarding is incomplete).
+- **The network:** I3, I6 (if any router is online), I8.
+- **The catalog:** I9.
+- **The subscribers:** I15, I43.
+- **The money:** I19, I21, I39, I41.
+- **The reports:** I22, I23, I24, I25, I26.
+- **The communication:** I27, I28, I29, I30.
+- **The administration:** I31, I42.
+- **The settings:** I33, I34, I35, I36, I37, I38.
+
+**The I1's setup checklist:**
+
+- The "Add router" to I4 (the router's add wizard).
+- The "Configure payments" to I34 (the payment channel).
+- The "Create package" to I10 (the package builder).
+- The "Invite staff" to I32 (the staff invite).
+
+**The I1's alerts:**
+
+- The router offline to I5 (the router's detail).
+- The provisioning failures to I5 (the command queue tab).
+- The reconciliation discrepancy to I20 (the transaction detail).
+- The platform billing to I39 (the invoices).
+
+**The I3's router flow:**
+
+- The I3 list to I4 add (the new router) to the I4's step 3 (the verification) to I5 (the router's detail).
+- The I3 list to I5 (the router's detail) to the I5's tabs (the sessions, the command queue, the backup, the walled garden).
+
+**The I9's package flow:**
+
+- The I9 list to I10 edit (the draft or the unlocked version).
+- The I10's locked state (I10a) to the "Create new version" (the new draft).
+- The I10's publish to the I9 list (the updated).
+- The I9's archive to the I9 list (the archived).
+
+**The I15's subscriber flow:**
+
+- The I15 list to I16 detail to the I16's tabs.
+- The I15's "Send reminder" to the notification's delivery.
+- The I15's "Cancel" to the cancellation's confirmation.
+- The I43 at-risk to the I16 detail (the investigation).
+
+**The I19's transaction flow:**
+
+- The I19 list to I20 detail.
+- The I20's "Issue refund" to the I21 refunds.
+- The I20's reconciliation to the discrepancy's detail.
+
+**The I39's platform billing flow:**
+
+- The I1's enforcement banner to I39 (the platform invoices).
+- The I39's invoice detail to the payment (the M-Pesa, the bank transfer).
+- The I39's "Dispute" to the dispute's form.
+
+**The exits:**
+
+- The logout (the staff menu) to P4.
+- The "View as customer" (the staff can preview the subscriber's portal) to the customer portal's CP2 (the read-only).
+
+### 2.5 The N.O.U. Superadmin Flow
+
+```
+  [The N.O.U. staff logs in via P4]
+                │
+                ▼
+         ┌─────────────┐
+         │    S1       │  ◀── The dashboard. The MRR, the tenants, the infra, the alerts.
+         │ Dashboard   │
+         └──────┬──────┘
+                │
+      ┌─────────┼──────────────┬──────────────┬──────────────┐
+      │         │              │              │              │
+      ▼         ▼              ▼              ▼              ▼
+ ┌─────────┐┌─────────┐   ┌─────────┐    ┌─────────┐    ┌─────────┐
+ │Tenants  ││Billing  │   │Infra    │    │Platform │    │Admin    │
+ │ S2-S5   ││ S6-S24  │   │ S12-S16 │    │ S17-S18 │    │ S19-S25 │
+ └────┬────┘└────┬────┘   └────┬────┘    └────┬────┘    └────┬────┘
+      │          │              │              │              │
+      ▼          ▼              ▼              ▼              ▼
+ [S2 list]   [S6 plans]      [S13 agents]   [S17 flags]    [S19 audit]
+ [S3 detail] [S7 editor]     [S14 routers]  [S18 settings] [S20 periods]
+ [S4 onboard][S8 invoices]   [S15 payments]                [S21 report]
+ [S5 impers] [S9 detail]     [S16 sms]                    [S22 close]
+             [S10 revenue]                                [S25 tokens]
+             [S11 enforce]
+             [S24 adjust]
+```
+
+**The tenant-centric path:**
+
+- S2 (the list) to S3 (the detail) to the S3's tabs (the billing, the routers, the usage, the feature flags, the audit).
+- S3's "Change plan" to S7 (the plan's editor).
+- S3's "Impersonate" to S5 (the impersonation dialog) to the ISP admin's subdomain (the impersonated session).
+- S3's "View billing" to S8 (the invoices, filtered by the tenant).
+- S3's "View routers" to S14 (the global fleet, filtered by the tenant).
+- S3's "View audit" to S19 (the audit log, filtered by the tenant).
+
+**The billing path:**
+
+- S6 (the plans) to S7 (the version's editor) to the publish (the new version).
+- S8 (the invoices) to S9 (the detail) to the "Record payment" or the "Adjust" or the "Void."
+- S8's "Run billing" to the monthly run's progress.
+- S10 (the revenue) to the report's tabs.
+- S11 (the enforcement) to the S3 (the tenant's detail) to the manual restore.
+- S24 (the adjustments) to the dispute's review to the resolution.
+
+**The infrastructure path:**
+
+- S13 (the agents) to the "Push update" (the update's dialog) to the update's log.
+- S14 (the global routers) to the specific router (the read-only).
+- S15 (the payments) to the "Test connection" or the webhooks' log.
+- S16 (the SMS) to the "Test connection" or the delivery's rate.
+
+**The platform path:**
+
+- S17 (the feature flags) to the global's toggle or the tenant's override.
+- S18 (the global settings) to the specific tab (the platform, the authentication, the notifications, the retention, the billing, the security).
+
+**The administration path:**
+
+- S19 (the audit) to the specific event or the export.
+- S20 (the periods) to S21 (the filing's report) to S22 (the close) to the export to the "Mark as filed."
+- S25 (the tokens) to the revoke.
+
+**The exits:**
+
+- The logout (the staff menu) to P4.
+- The impersonation's "End impersonation" returns to the S3 (the tenant's detail).
+
+### 2.6 The Cross-Application Handoffs
+
+**From the captive portal to the customer portal:**
+
+- The C6's "Manage my account" to the customer portal's CP1 (the login).
+- The C6's "Start browsing" to the internet (the CNA's dismissal, no application).
+
+**From the customer portal to the captive portal:**
+
+- The "Buy a new plan" (for the ended subscriber) to the captive portal's C1 (if the subscriber is on the ISP's network).
+- The "Return to the captive portal" (the subscriber is on the ISP's network).
+
+**From the ISP admin to the superadmin:**
+
+- The "Contact N.O.U." (the enforcement's banner) to the N.O.U. support (the email or the phone, not the superadmin — the superadmin is not the ISP's interface).
+
+**From the ISP admin to the customer portal:**
+
+- The "View as customer" (the staff's preview) to the customer portal's CP2 (the read-only, the specific subscriber).
+
+**From the superadmin to the ISP admin:**
+
+- The impersonation (S5) to the ISP admin's subdomain (the impersonated session).
+- The impersonation's "End impersonation" back to the S3.
+
+**From the public to the applications:**
+
+- The P3 (verification) to the I2 (the ISP's onboarding wizard) for the new tenant.
+- The P4 (login) to the I1 (the ISP admin) or the S1 (the superadmin) or the R1 (the reseller, Phase 2).
+
+---
+
+## Part 3 — The State-Driven Routing
+
+The screens' display and the available actions are determined by the underlying state. The routing rules:
+
+### 3.1 The Tenant Enforcement State
+
+| The state | The ISP admin's screens | The customer portal's screens |
+|---|---|---|
+| `current` | All screens accessible. | All screens accessible. |
+| `provisioning_blocked` | The I1's banner (warning), the I39's "Pay now," the I41's "Pay now." The I3's add, the I10's create, the I15's new subscriber blocked. The existing screens accessible. | All screens accessible. The renewal accepted (R8.7). |
+| `suspended` | The I1's banner (danger). The admin's login restricted to I39, I41, and the profile. The operational screens blocked. | All screens accessible. The renewal accepted. |
+
+### 3.2 The Subscription State
+
+| The state | The CP2's banner | The primary action |
+|---|---|---|
+| `active` | The success's banner. | The "View subscription," "Renew now" (the early). |
+| `grace` | The warning's banner. | The "Renew now" (the prominent). |
+| `suspended` | The danger's banner. | The "Renew to restore" (the prominent). |
+| `ended` | The neutral's banner. | The "Buy a new plan." |
+| `active_but_unservable` | The warning's banner. | The "Contact support." |
+| `pending_activation` | The info's banner. | The "Please wait." |
+
+### 3.3 The Payment State
+
+| The state | The C4/CP4's display | The action |
+|---|---|---|
+| `pending` | The spinner, the info. | The "Wait." |
+| `verification_pending` | The spinner, the info. | The "Wait." |
+| `verified` | The success, the check. | The redirect to C6 or the CP2. |
+| `failed` | The danger, the x. | The "Try again" (the back to C3 or the CP4). |
+| `timed_out` | The warning, the clock. | The "Wait" or the "Cancel." |
+| `under_reconciliation` | The warning, the alert. | The "Contact support." |
+
+### 3.4 The Router State
+
+| The state | The I3's display | The I5's display |
+|---|---|---|
+| `online` | The green dot, the sessions' count, the last sync's "Xs ago." | The full detail, the tabs. |
+| `degraded` | The amber dot, the warning. | The full detail, the degraded's reason. |
+| `offline` | The gray dot, the last seen's time. | The full detail, the "router unreachable," the queued commands. |
+| `pending_enrollment` | The "pending" badge, the enrollment's command. | The I4's step 2 (the enrollment). |
+| `unenrolled` | Not shown (the archived). | Not accessible. |
+
+### 3.5 The Role and the Screen Access
+
+The ISP admin's staff roles (the RBAC from the matrix):
+
+- **The Administrator** — all screens.
+- **The Technician** — I3, I4, I5, I6, I8, I24.
+- **The Accountant** — I19, I20, I21, I22, I23, I35, I36, I39, I41.
+- **The Support** — I15, I16, I43, I27, I29, I30.
+- **The Read-Only** — the view of every screen, the no-action.
+
+The superadmin's roles:
+
+- **The Platform Administrator** — all screens.
+- **The Billing Operator** — S6, S7, S8, S9, S10, S11, S20, S21, S22, S24.
+- **The Operations Engineer** — S2, S3 (the view), S5 (the impersonation), S12, S13, S14, S15, S16, S17, S25.
+- **The Auditor** — the view of every screen.
+
+The navigation hides the inaccessible screens; the API rejects the direct requests.
+
+---
+
+## Part 4 — The Route Guards
+
+Every route has the authentication and authorization guards:
+
+**The authentication guard** — the valid session (the JWT or the MAC cookie). The failure returns the 401 and the redirect to the login (the P4 for the admin, the CP1 for the customer portal, the C1 for the captive portal).
+
+**The tenant guard** — the request's tenant matches the session's tenant. The failure returns the 404 (the resource not found from the requester's perspective).
+
+**The role guard** — the session's role has the endpoint's permission. The failure returns the 403.
+
+**The state guard** — the endpoint's precondition (e.g., the "cancel" requires the non-terminal subscription). The failure returns the 409 with the specific error code.
+
+**The onboarding guard** — the ISP admin's staff must have completed the onboarding (the I2) before accessing the operational screens (the I1's checklist is the exception). The incomplete onboarding redirects to I2.
+
+**The enforcement guard** — the tenant's `provisioning_blocked` or `suspended` restricts the specific screens (the I3's add, the I10's create, the I15's new subscriber). The failure returns the 403 with the `TENANT_ENFORCEMENT_BLOCKED` error code.
+
+**The router guard** — the router must be online for the provisioning actions. The failure returns the `ROUTER_OFFLINE` error code and the queued command.
+
+**The payment channel guard** — the checkout requires the verified payment channel. The failure shows the CP5a (the no method) for the customer portal, the I34's "configure payments" for the ISP admin.
+
+**The package guard** — the checkout requires the published package. The failure shows the C2's empty state (the captive portal) or the I9's empty state (the ISP admin).
+
+---
+
+## Part 5 — The Entry Points Summary
+
+| The application | The entry points |
+|---|---|
+| **The public/auth** | The direct URL (`/`), the email links (the verification, the reset), the enrollment error (P7 from the router). |
+| **The captive portal** | The OS's captive detection (the probe's redirect), the direct URL, the QR code (the portal's subdomain). |
+| **The customer portal** | The direct URL (`<tenant>.nou.ke/`), the reminder SMS's deep link (the CP4's auto-login), the C6's "Manage my account," the expired session's redirect. |
+| **The ISP admin** | The P4's login (the ISP admin's subdomain), the P3's verification (the new tenant's I2), the email links (the staff invite, the password reset). |
+| **The superadmin** | The P4's login (`admin.nou.ke`), the impersonation's return (from the ISP admin). |
+
+## The Exit Points Summary
+
+| The application | The exit points |
+|---|---|
+| **The public/auth** | The role's home (the I1, the S1, the R1), the P7's return (the I4), the logout. |
+| **The captive portal** | The internet (the C6's "Start browsing"), the customer portal (the C6's "Manage my account"), the support (the C14's link). |
+| **The customer portal** | The internet (the subscriber's own browsing), the captive portal (the ended subscriber's "Buy a new plan" if on the ISP's network), the logout (the CP8), the session's expiry. |
+| **The ISP admin** | The logout, the superadmin's contact (the email), the customer portal's preview ("View as customer"). |
+| **The superadmin** | The logout, the impersonation's return (the S3), the tenant's detail (the S3). |
+
+---
+
+## Part 6 — The Total
+
+| The application | The routed screens | The named states |
+|---|---|---|
+| The public/auth | 7 | 0 |
+| The captive portal | 6 | 3 (C5, C8, C14) |
+| The customer portal | 16 | 13 |
+| The ISP admin | 38 | 18 |
+| The superadmin | 24 | 10 |
+| **Total** | **91** | **44** |
+
+The 91 routed screens are the D02 register's current state. The 44 named states are the variants that render within the routes. The total surface is 135 distinct screens-and-states, organized into the flows above.
+
+The flows are the specification. The D02 register is the authority. The state-driven routing is the logic. The route guards are the enforcement. The screens are the platform's visible surface, and the flows are how the subscriber, the ISP's staff, and the N.O.U. staff move through it.

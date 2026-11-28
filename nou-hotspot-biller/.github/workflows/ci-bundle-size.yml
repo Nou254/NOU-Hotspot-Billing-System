@@ -1,0 +1,36 @@
+name: ci-bundle-size
+
+on:
+  pull_request:
+    paths: ["apps/**", "packages/ui/**", "package.json", "pnpm-lock.yaml"]
+  push:
+    branches: [main]
+    paths: ["apps/**", "packages/ui/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    name: payload budgets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build all four applications
+        run: pnpm turbo run build
+      - name: Enforce budgets (captive 75 KB; portals 220/300 KB)
+        run: pnpm size
+      - name: Captive payload must not regress silently
+        run: pnpm size --json > size-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-size-report
+          path: size-report.json

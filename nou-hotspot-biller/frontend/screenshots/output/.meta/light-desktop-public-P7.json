@@ -1,0 +1,12 @@
+{
+  "id": "P7",
+  "app": "public",
+  "kind": "route",
+  "name": "Privacy",
+  "path": "/privacy",
+  "theme": "light",
+  "breakpoint": "desktop",
+  "status": 200,
+  "file": "public--P7--desktop--light.png",
+  "bytes": 0
+}

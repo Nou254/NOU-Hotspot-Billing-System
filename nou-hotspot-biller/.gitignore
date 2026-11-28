@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+htmlcov/
+.coverage
+coverage.xml
+*.sqlite3
+
+# Node
+node_modules/
+.pnpm-store/
+.next/
+out/
+.turbo/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+!.env.test.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+wireguard/*.conf
+!wireguard/*.conf.template
+
+# Test and build output
+playwright-report/
+test-results/
+screenshots/output/
+screenshots/baseline/
+storybook-static/
+coverage/
+*.lcov
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Logs and local data
+*.log
+pgdata/
+redisdata/

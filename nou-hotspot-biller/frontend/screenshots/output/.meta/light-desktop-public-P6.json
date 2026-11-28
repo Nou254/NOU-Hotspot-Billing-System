@@ -1,0 +1,12 @@
+{
+  "id": "P6",
+  "app": "public",
+  "kind": "route",
+  "name": "Public login",
+  "path": "/login",
+  "theme": "light",
+  "breakpoint": "desktop",
+  "status": 200,
+  "file": "public--P6--desktop--light.png",
+  "bytes": 0
+}
