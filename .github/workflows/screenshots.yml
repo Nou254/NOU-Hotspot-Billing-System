@@ -1,0 +1,147 @@
+name: screenshots
+
+on:
+  pull_request:
+    paths:
+      - "frontend/apps/**"
+      - "frontend/packages/ui/**"
+      - "frontend/screenshots/**"
+      - "docs/screenshots/**"
+      - ".github/workflows/screenshots.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nou
+          POSTGRES_PASSWORD: nou
+          POSTGRES_DB: nou_biller
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nou" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Backend dependencies
+        working-directory: backend
+        run: uv sync --extra dev
+
+      - name: Frontend dependencies
+        run: npm ci
+
+      - name: Database
+        run: |
+          cd backend
+          uv run python - <<'PY'
+          import asyncio, os
+          from sqlalchemy import text
+          from sqlalchemy.ext.asyncio import create_async_engine
+          async def main():
+              eng = create_async_engine(os.environ["DATABASE_URL"])
+              async with eng.begin() as c:
+                  with open("scripts/init_db.sql") as f:
+                      for statement in f.read().split(";"):
+                          if statement.strip():
+                              await c.execute(text(statement))
+              await eng.dispose()
+          asyncio.run(main())
+          PY
+        env:
+          DATABASE_URL: postgresql+asyncpg://nou:nou@localhost:5432/nou_biller
+
+      - name: Migrate
+        env:
+          DATABASE_URL: postgresql+asyncpg://nou:nou@localhost:5432/nou_biller
+          REDIS_URL: redis://localhost:6379/0
+          ENVIRONMENT: local
+          RATE_LIMIT_ENABLED: "false"
+        run: |
+          cd backend
+          uv run alembic -c alembic.ini upgrade head
+
+      - name: Start stack
+        env:
+          DATABASE_URL: postgresql+asyncpg://nou:nou@localhost:5432/nou_biller
+          RATE_LIMIT_ENABLED: "false"
+        run: |
+          python infrastructure/scripts/dev_local.py --only api > /tmp/stack.log 2>&1 &
+          npm --prefix frontend/apps/captive run dev > /tmp/captive.log 2>&1 &
+          npm --prefix frontend/apps/customer run dev > /tmp/customer.log 2>&1 &
+          npm --prefix frontend/apps/isp-admin run dev > /tmp/isp.log 2>&1 &
+          npm --prefix frontend/apps/superadmin run dev > /tmp/superadmin.log 2>&1 &
+          npm --prefix frontend/apps/public run dev > /tmp/public.log 2>&1 &
+          python - <<'PY'
+          import socket, time
+          for port in (8000, 3001, 3002, 3003, 3004, 3005):
+              for _ in range(90):
+                  with socket.socket() as s:
+                      if s.connect_ex(("127.0.0.1", port)) == 0:
+                          break
+                  time.sleep(2)
+              else:
+                  raise SystemExit(f"port {port} never opened")
+          print("stack ready")
+          PY
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Capture
+        run: node frontend/screenshots/capture.mjs
+
+      - name: Download baseline
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: screenshots.yml
+          branch: main
+          name: screenshots
+          path: docs/screenshots/baseline
+
+      - name: Visual regression (0.1% threshold)
+        if: github.event_name == 'pull_request'
+        run: node docs/screenshots/scripts/compare-baseline.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/output
+          retention-days: 30
+
+      - name: Upload stack logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stack-logs
+          path: /tmp/*.log

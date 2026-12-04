@@ -1,0 +1,27 @@
+name: ci-contrast
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/packages/ui/**", "frontend/apps/**", ".github/workflows/ci-contrast.yml"]
+  pull_request:
+    paths: ["frontend/packages/ui/**", "frontend/apps/**", ".github/workflows/ci-contrast.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  contrast:
+    name: WCAG AA both themes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Token contrast (light and dark, 4.5:1)
+        run: npm run contrast
+      - name: No raw colours in styled markup
+        run: npm run tokens

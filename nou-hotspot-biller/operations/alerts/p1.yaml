@@ -1,4 +1,0 @@
-# P1 Critical — payment flow broken, provisioning dead, database down. Response: 15 minutes.
-severity: p1
-receivers: []
-rules: []

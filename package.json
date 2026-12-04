@@ -1,0 +1,69 @@
+{
+  "name": "nou-hotspot-biller",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend/apps/*",
+    "frontend/packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node infrastructure/scripts/dev-apps.mjs dev",
+    "start": "node infrastructure/scripts/dev-apps.mjs start",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "screenshots": "node frontend/screenshots/capture.mjs",
+    "screenshots:compare": "node docs/screenshots/scripts/compare-baseline.mjs",
+    "screenshots:icons": "python infrastructure/scripts/generate_pwa_icons.py",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,css}\"",
+    "tokens": "tsx frontend/packages/ui/scripts/check-tokens.ts",
+    "contrast": "tsx frontend/packages/ui/scripts/check-contrast.ts",
+    "screens": "tsx frontend/packages/ui/scripts/check-screen-count.ts",
+    "storybook": "npm run storybook --workspace @nou/ui",
+    "size": "size-limit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@size-limit/file": "11.1.6",
+    "@types/node": "22.7.5",
+    "eslint": "^9.39.5",
+    "prettier": "3.3.3",
+    "size-limit": "11.1.6",
+    "tsx": "^4.23.15",
+    "typescript": "5.6.3"
+  },
+  "size-limit": [
+    {
+      "name": "captive portal (gzipped HTML + CSS + JS)",
+      "path": "frontend/apps/captive/.next/static/**/*.{css,js}",
+      "limit": "75 KB"
+    },
+    {
+      "name": "customer portal (gzipped first load)",
+      "path": "frontend/apps/customer/.next/static/**/*.{css,js}",
+      "limit": "220 KB"
+    },
+    {
+      "name": "ISP admin (gzipped first load)",
+      "path": "frontend/apps/isp-admin/.next/static/**/*.{css,js}",
+      "limit": "300 KB"
+    },
+    {
+      "name": "superadmin (gzipped first load)",
+      "path": "frontend/apps/superadmin/.next/static/**/*.{css,js}",
+      "limit": "300 KB"
+    }
+  ],
+  "dependencies": {
+    "next": "16.4.5",
+    "postcss": "8.5.32",
+    "storybook": "8.6.19",
+    "vitest": "^5.1.0"
+  }
+}

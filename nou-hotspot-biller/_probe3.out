@@ -1,9 +1,0 @@
-{
-  "logSize": 23093,
-  "lines": 314,
-  "done": 151,
-  "errs": 6,
-  "lastDone": "done I9 200 dark/mobile dark-mobile-ispadmin-i9-m.png 21080",
-  "lastErr": "nav-err I2: page.goto: Timeout 25000ms exceeded.",
-  "lastLines": "done I8 200 dark/desktop dark-desktop-ispadmin-i8-l.png 37538\nnav I9 light/desktop -> http://localhost:3003/routers?tenant=safarinet&theme=light\ndone I9 200 light/desktop light-desktop-ispadmin-i9-l.png 26590\nnav I9 dark/desktop -> http://localhost:3003/routers?tenant=safarinet&theme=dark\ndone I9 200 light/mobile light-mobile-ispadmin-i9-m.png 22332\nnav I9 dark/mobile -> http://localhost:3003/routers?tenant=safarinet&theme=dark\ndone I9 200 dark/mobile dark-mobile-ispadmin-i9-m.png 21080\nnav I10 light/mobile -> http://localhost:3003/routers/add?tenant=safarinet&theme=light"
-}

@@ -1,0 +1,67 @@
+# Edge protection for the API.
+#
+# The application rate limiter (Redis token buckets, with a per-process
+# fallback) runs after the TLS handshake and after the ingress has buffered the
+# request, so a connection flood or a slowloris client can exhaust the pods
+# before a single application bucket is consulted. These ingress limits reject
+# that traffic at the edge:
+#
+#   limit-connections  concurrent connections per client IP
+#   limit-rps          requests per second per client IP (burst = rps * 3)
+#   proxy-body-size    hard cap; matches MAX_REQUEST_BODY_BYTES (5 MiB)
+#
+# A volumetric L3/L4 flood still has to be absorbed upstream of the cluster;
+# the provider's scrubbing (or a Cloudflare proxy in front of this ingress) is
+# the only layer that can do that. These annotations are the last edge layer
+# the repository controls.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nou-api
+  labels:
+    app.kubernetes.io/name: nou-api
+    app.kubernetes.io/part-of: nou-billing
+    app.kubernetes.io/component: edge
+  annotations:
+    # --- TLS ---------------------------------------------------------------
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+
+    # --- Client identity ---------------------------------------------------
+    # The controller appends the peer address to X-Forwarded-For. The API reads
+    # the right-most entry and TRUSTED_PROXY_HOPS=1 says exactly one proxy was
+    # trusted, so a caller cannot spoof their limiter key.
+    nginx.ingress.kubernetes.io/use-forwarded-headers: "true"
+    nginx.ingress.kubernetes.io/compute-full-forwarded-for: "true"
+
+    # --- DDoS / abuse limits ----------------------------------------------
+    nginx.ingress.kubernetes.io/limit-connections: "20"
+    nginx.ingress.kubernetes.io/limit-rps: "10"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "3"
+    nginx.ingress.kubernetes.io/limit-conn-status-code: "429"
+    nginx.ingress.kubernetes.io/limit-req-status-code: "429"
+
+    # --- Slowloris and oversized requests ---------------------------------
+    nginx.ingress.kubernetes.io/proxy-body-size: "5m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "5"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+    nginx.ingress.kubernetes.io/client-body-buffer-size: "64k"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.nou.ke
+      secretName: nou-api-tls
+  rules:
+    - host: api.nou.ke
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nou-api
+                port:
+                  name: http

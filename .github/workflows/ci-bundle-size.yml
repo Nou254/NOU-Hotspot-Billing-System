@@ -1,0 +1,33 @@
+name: ci-bundle-size
+
+on:
+  pull_request:
+    paths: ["frontend/apps/**", "frontend/packages/ui/**", "package.json", "package-lock.json"]
+  push:
+    branches: [main]
+    paths: ["frontend/apps/**", "frontend/packages/ui/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    name: payload budgets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build all four applications
+        run: npm run build --workspaces --if-present
+      - name: Enforce budgets (captive 75 KB; portals 220/300 KB)
+        run: npm run size
+      - name: Captive payload must not regress silently
+        run: npm run size -- --json > size-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-size-report
+          path: size-report.json

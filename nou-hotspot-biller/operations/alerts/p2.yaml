@@ -1,4 +1,0 @@
-# P2 High — API error rate > 1%, replica lag > 30s, queue backlog > 1000. Response: 1 hour.
-severity: p2
-receivers: []
-rules: []

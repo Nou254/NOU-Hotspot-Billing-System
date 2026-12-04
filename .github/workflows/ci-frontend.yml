@@ -1,0 +1,34 @@
+name: ci-frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/apps/**", "frontend/packages/**", "package.json", "package-lock.json", "turbo.json", ".github/workflows/ci-frontend.yml"]
+  pull_request:
+    paths: ["frontend/apps/**", "frontend/packages/**", "package.json", "package-lock.json", "turbo.json", ".github/workflows/ci-frontend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: lint, types, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --workspaces --if-present
+      - run: npm run typecheck --workspaces --if-present
+      - run: npm test --workspaces --if-present
+      - name: Screen register (91 screens)
+        run: npm run screens
+      - name: Token discipline
+        run: npm run tokens

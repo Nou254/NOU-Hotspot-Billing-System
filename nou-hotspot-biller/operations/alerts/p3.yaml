@@ -1,4 +1,0 @@
-# P3 Medium — p95 > 500ms sustained, Redis > 80%, disk > 80%. Response: 4 hours.
-severity: p3
-receivers: []
-rules: []

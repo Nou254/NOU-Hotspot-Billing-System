@@ -1,0 +1,195 @@
+# NOU Hotspot Biller full local stack: database, cache, API, workers, VPN, frontends.
+x-backend: &backend
+  image: nou-hotspot-backend:local
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    ENVIRONMENT: ${ENVIRONMENT:-local}
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nou}:${POSTGRES_PASSWORD:-nou}@postgres:5432/${POSTGRES_DB:-nou_biller}
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/4
+    CELERY_RESULT_BACKEND: redis://redis:6379/5
+    PAYMENT_ADAPTER: ${PAYMENT_ADAPTER:-aggregator}
+    NOTIFICATION_ADAPTER: ${NOTIFICATION_ADAPTER:-africastalking}
+  depends_on:
+    postgres:
+      condition: service_healthy
+  networks: [nou-net]
+
+x-frontend: &frontend
+  environment:
+    NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8001}
+    NEXT_PUBLIC_ENVIRONMENT: ${NEXT_PUBLIC_ENVIRONMENT:-local}
+    NEXT_TELEMETRY_DISABLED: "1"
+  depends_on:
+    api:
+      condition: service_healthy
+  networks: [nou-net]
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nou_biller}
+      POSTGRES_USER: ${POSTGRES_USER:-nou}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nou}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --locale=C"
+    command: [postgres, -c, shared_buffers=256MB, -c, max_connections=200, -c, wal_level=replica, -c, log_min_duration_statement=500ms, -c, idle_in_transaction_session_timeout=60s]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/10-nou-extensions.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U ${POSTGRES_USER:-nou} -d ${POSTGRES_DB:-nou_biller}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [nou-net]
+
+  redis:
+    image: redis:7.2-alpine
+    command: [redis-server, --appendonly, "yes", --appendfsync, everysec, --maxmemory-policy, noeviction]
+    volumes: [redisdata:/data]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [nou-net]
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: alembic upgrade head
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-local}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nou}:${POSTGRES_PASSWORD:-nou}@postgres:5432/${POSTGRES_DB:-nou_biller}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [nou-net]
+
+  api:
+    <<: *backend
+    command: gunicorn nou.main:app --worker-class uvicorn.workers.UvicornWorker --workers 2 --bind 0.0.0.0:8000 --access-logfile - --error-logfile - --timeout 60
+    ports: ["8001:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request;urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker-payments:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app worker -Q payments -c 4 -l INFO --max-tasks-per-child=500
+  worker-provisioning:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app worker -Q provisioning -c 4 -l INFO --max-tasks-per-child=500
+  worker-notifications:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app worker -Q notifications -c 8 -l INFO --max-tasks-per-child=1000
+  worker-billing:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app worker -Q billing -c 2 -l INFO
+  worker-reports:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app worker -Q reports -c 2 -l INFO
+  worker-cleanup:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app worker -Q cleanup -c 1 -l INFO
+  beat:
+    <<: *backend
+    healthcheck: {disable: true}
+    command: celery -A nou.core.celery_app:celery_app beat -l INFO --schedule=/tmp/celerybeat-schedule
+
+  wireguard:
+    image: linuxserver/wireguard:latest
+    cap_add: [NET_ADMIN, SYS_MODULE]
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv4.ip_forward=1
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Africa/Nairobi
+      SERVERURL: ${WIREGUARD_ENDPOINT:-localhost}
+      SERVERPORT: ${WIREGUARD_PORT:-51820}
+      PEERS: "10"
+      PEERDNS: auto
+      INTERNAL_SUBNET: 10.66.0.0
+    volumes:
+      - ./infrastructure/wireguard/config:/config
+      - /lib/modules:/lib/modules:ro
+    ports: ["51820:51820/udp"]
+    networks: [nou-net]
+
+  public:
+    <<: *frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: public
+        APP_PORT: 3005
+    ports: ["3005:3005"]
+  captive:
+    <<: *frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: captive
+        APP_PORT: 3001
+    ports: ["3001:3001"]
+  customer:
+    <<: *frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: customer
+        APP_PORT: 3002
+    ports: ["3006:3002"]
+  isp-admin:
+    <<: *frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: isp-admin
+        APP_PORT: 3003
+    ports: ["3003:3003"]
+  superadmin:
+    <<: *frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: superadmin
+        APP_PORT: 3004
+    ports: ["3004:3004"]
+
+networks:
+  nou-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.66.0.0/16
+volumes:
+  pgdata:
+  redisdata:
